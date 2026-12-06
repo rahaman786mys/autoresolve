@@ -1,3 +1,5 @@
+> **STATUS: DRAFT — not submitted.** This file is the prepared submission copy. Do not submit until the owner signs in and approves.
+
 # Submission form — copy/paste
 
 ## Project name

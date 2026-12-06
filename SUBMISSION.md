@@ -1,3 +1,5 @@
+> **STATUS: DRAFT — not submitted.** This file is the prepared submission copy. Do not submit until the owner signs in and approves.
+
 # AutoResolve — hackathon submission
 
 **Tagline:** Prediction markets that settle themselves.
