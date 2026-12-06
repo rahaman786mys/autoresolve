@@ -133,7 +133,7 @@ export default function App() {
   const [resolutions, setResolutions] = useState<ResolutionRecord[]>([]);
   const [selected, setSelected] = useState<{ pda: string; side: "YES" | "NO" } | null>(null);
   const [receipt, setReceipt] = useState<MarketView | null>(null);
-  const [amount, setAmount] = useState("10");
+  const [amount, setAmount] = useState("5");
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -328,8 +328,11 @@ export default function App() {
       const msg = String(err?.message || err);
       let friendly = msg;
       if (msg.includes("3012") || msg.includes("AccountNotInitialized")) friendly = "Token account missing — retry, the SDK should create it.";
-      if (msg.includes("6007") || msg.includes("SlippageExceeded")) friendly = "Price moved beyond slippage. Retry for a fresh quote.";
-      if (msg.includes("insufficient") || msg.includes("0x1")) friendly = "Not enough mUSDC or SOL for this trade.";
+      if (msg.includes("6007") || msg.includes("SlippageExceeded") || msg.includes("0x1777")) {
+        friendly = "Price impact is too high for this size. Try a smaller amount.";
+      } else if (msg.includes("insufficient funds") || msg.includes("insufficient lamports")) {
+        friendly = "Not enough mUSDC or SOL for this trade.";
+      }
       showToast({ kind: "err", title: "Trade failed", body: friendly });
     } finally {
       setBusy(null);
@@ -353,7 +356,7 @@ export default function App() {
 
   function openTrade(meta: MarketMeta, side: "YES" | "NO") {
     setSelected({ pda: meta.pda, side });
-    setAmount("10");
+    setAmount("5");
   }
 
   const copy = async (text: string, label: string) => {
@@ -1031,7 +1034,7 @@ function TradeDrawer({
           <span>mUSDC</span>
         </div>
         <div className="quick-amounts">
-          {[5, 10, 25, 50].map((v) => (
+          {[1, 5, 10, 25].map((v) => (
             <button key={v} type="button" onClick={() => setAmount(String(v))} className={amount === String(v) ? "active" : ""}>
               {v}
             </button>
@@ -1054,8 +1057,8 @@ function TradeDrawer({
             <strong>{quote ? `${(quote.feeRaw / 1e6).toFixed(2)} mUSDC (2%)` : "2%"}</strong>
           </div>
           <div>
-            <span>Slippage</span>
-            <strong>1%</strong>
+            <span>Slippage guard</span>
+            <strong>3% below the conservative quote</strong>
           </div>
         </div>
 
