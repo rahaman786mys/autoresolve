@@ -25,6 +25,7 @@ jobs:
       - name: Resolve expired markets from Pyth
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
         run: node keeper/resolve.cjs
       - name: Commit settlement log
         run: |

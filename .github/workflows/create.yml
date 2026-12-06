@@ -25,6 +25,7 @@ jobs:
       - name: Create markets
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
         run: node keeper/create-markets.cjs
       - name: Commit market manifest
         run: |

@@ -4,7 +4,10 @@ const { Connection, Keypair, PublicKey } = require("@solana/web3.js");
 const { AnchorProvider, Wallet } = require("@anchor-lang/core");
 const { PmAmmClient } = require("@pm-amm/sdk");
 
-const RPC = process.env.RPC_URL || "https://devnet.rpcpool.com";
+const HELIUS_API_KEY = process.env.HELIUS_API_KEY;
+const RPC =
+  process.env.RPC_URL ||
+  (HELIUS_API_KEY ? `https://devnet.helius-rpc.com/?api-key=${HELIUS_API_KEY}` : "https://devnet.rpcpool.com");
 const PROGRAM_ID = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
 const USDC_MINT = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
 const PYTH_PUSH_PROGRAM_ID = new PublicKey("pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT");
