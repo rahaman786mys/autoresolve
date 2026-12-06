@@ -1719,3 +1719,25 @@ code {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+.verify-badge {
+  margin: -4px 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  border: 1px solid var(--border-soft);
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--muted);
+}
+
+.verify-badge.ok {
+  border-color: rgba(20, 241, 149, 0.3);
+  background: rgba(20, 241, 149, 0.08);
+  color: #9dffd6;
+}
+
+.verify-badge.fail {
+  border-color: rgba(255, 93, 143, 0.3);
+  background: rgba(255, 93, 143, 0.08);
+  color: #ffb3c9;
+}

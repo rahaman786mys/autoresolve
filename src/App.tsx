@@ -1107,6 +1107,21 @@ function ReceiptModal({
 }) {
   const { meta, state } = view;
   const winner = state?.winningSide === 1 ? "YES" : state?.winningSide === 2 ? "NO" : "—";
+  const [verified, setVerified] = useState<"idle" | "checking" | "ok" | "fail">("idle");
+
+  async function verifyOnChain() {
+    setVerified("checking");
+    try {
+      const connection = new Connection(RPC_URL, "confirmed");
+      const client = readClient(connection);
+      const account = await client.fetchMarket(new PublicKey(meta.pda));
+      const onChainSide = account?.winningSide === 1 ? "YES" : account?.winningSide === 2 ? "NO" : null;
+      setVerified(account?.resolved && onChainSide === winner ? "ok" : "fail");
+    } catch {
+      setVerified("fail");
+    }
+  }
+
   const payload = {
     protocol: "AutoResolve",
     version: 1,
@@ -1166,6 +1181,15 @@ function ReceiptModal({
           <span>{winner} won</span>
           <strong>{record ? `Pyth $${record.price.toFixed(2)}` : "settled on-chain"}</strong>
         </div>
+        {verified !== "idle" && (
+          <div className={`verify-badge ${verified}`}>
+            {verified === "checking"
+              ? "Checking on-chain state…"
+              : verified === "ok"
+                ? "✓ On-chain outcome matches this receipt"
+                : "Could not verify on-chain state right now"}
+          </div>
+        )}
 
         <div className="receipt-rows">
           <div>
@@ -1212,6 +1236,9 @@ function ReceiptModal({
         <pre className="receipt-json">{json}</pre>
 
         <div className="receipt-actions">
+          <button className="btn btn-ghost btn-sm" onClick={verifyOnChain} disabled={verified === "checking"}>
+            {verified === "checking" ? "Verifying…" : "Verify on-chain"}
+          </button>
           <button className="btn btn-ghost btn-sm" onClick={copyJson}>
             Copy JSON
           </button>

@@ -8,11 +8,12 @@ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026).
 
 - **App (devnet):** https://rahaman786mys.github.io/autoresolve/
 - **Repo:** https://github.com/rahaman786mys/autoresolve
+- **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json
 - **Demo video:** _add link_
 - **Program:** pm-AMM `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (devnet)
 - **Settlement source:** Pyth SOL/USD, BTC/USD, ETH/USD price accounts on Solana
 
----
+![AutoResolve hero](docs/hero.png)
 
 ## The wedge
 
@@ -26,6 +27,8 @@ AutoResolve turns that weakness into the product:
 
 The result is a market that behaves like a product, not a demo: it opens, trades, settles and pays out without a human deciding the outcome.
 
+![Markets](docs/markets.png)
+
 ## What was built during the hackathon
 
 Everything in this repo was written during the hackathon:
@@ -33,6 +36,7 @@ Everything in this repo was written during the hackathon:
 - **Consumer app** (React + Vite): live market cards, probability bars, trade drawer with pm-AMM quotes and slippage bounds, portfolio, claims, Pyth price card, settlement log.
 - **Burner wallet UX**: an auto-generated devnet wallet stored in the browser, one-click mUSDC faucet, optional import of an existing devnet key. No wallet extension required to try it.
 - **Settlement keeper** (`keeper/resolve.cjs`): reads `public/markets.json`, checks expiry, reads the Pyth price account, resolves the market on-chain, appends the settlement record.
+- **Settlement receipts**: every resolved market exposes a JSON receipt (winning side, Pyth price, confidence, publish time, resolver tx) and a one-click **Verify on-chain** check that re-reads the market account and confirms the outcome matches.
 - **Market creator** (`keeper/create-markets.cjs`): idempotent seeding of the market series from the operator wallet.
 - **GitHub Actions**: Pages deployment + a five-minute settlement cron. The keeper commits `public/resolutions.json`, so the site’s settlement log is the on-chain history.
 - **Pyth decoder** (`src/lib/pyth.ts`): reads the on-chain `PriceUpdateV2` account directly (no API key, no off-chain oracle dependency).
