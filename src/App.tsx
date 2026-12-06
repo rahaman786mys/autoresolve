@@ -163,7 +163,6 @@ export default function App() {
     const next: Record<string, MarketView> = {};
     await Promise.all(
       metas.map(async (meta) => {
-        const prev = views[meta.pda];
         try {
           const account = await client.fetchMarket(new PublicKey(meta.pda));
           if (!account) throw new Error("market not found");
@@ -173,69 +172,75 @@ export default function App() {
             state,
             yesMint: client.yesMint(new PublicKey(meta.pda)),
             noMint: client.noMint(new PublicKey(meta.pda)),
-            yesBal: prev?.yesBal ?? 0,
-            noBal: prev?.noBal ?? 0,
+            yesBal: 0,
+            noBal: 0,
           };
         } catch (err: any) {
           next[meta.pda] = { meta, state: null, error: err?.message || "read failed", yesBal: 0, noBal: 0 };
         }
       }),
     );
-    setViews(next);
-  }, [metas, client, views]);
+    setViews((prev) => {
+      for (const key of Object.keys(next)) {
+        next[key].yesBal = prev[key]?.yesBal ?? 0;
+        next[key].noBal = prev[key]?.noBal ?? 0;
+      }
+      return next;
+    });
+  }, [metas, client]);
 
   const refreshBalances = useCallback(async () => {
     try {
-      const [solBal, usdcBal] = await Promise.all([getSol(connection, burner.publicKey), getUsdc(connection, burner.publicKey)]);
-      setSol(solBal);
-      setUsdc(usdcBal);
+      setSol(await getSol(connection, burner.publicKey));
     } catch {
       /* devnet RPC hiccup */
     }
-    if (metas.length > 0) {
-      const mints: { pda: string; key: "yesBal" | "noBal"; mint: PublicKey }[] = [];
+    if (metas.length === 0) return;
+    try {
+      const entries: { pda: string; key: "yesBal" | "noBal"; ata: PublicKey }[] = [];
       for (const meta of metas) {
         try {
           const pda = new PublicKey(meta.pda);
-          mints.push({ pda: meta.pda, key: "yesBal", mint: client.yesMint(pda) });
-          mints.push({ pda: meta.pda, key: "noBal", mint: client.noMint(pda) });
+          entries.push({ pda: meta.pda, key: "yesBal", ata: getAssociatedTokenAddressSync(client.yesMint(pda), burner.publicKey) });
+          entries.push({ pda: meta.pda, key: "noBal", ata: getAssociatedTokenAddressSync(client.noMint(pda), burner.publicKey) });
         } catch {
           /* ignore */
         }
       }
-      const balances = await Promise.all(
-        mints.map(async (entry) => ({
-          ...entry,
-          value: await getOutcomeBalance(connection, entry.mint, burner.publicKey),
-        })),
-      );
+      const usdcAta = getAssociatedTokenAddressSync(USDC_MINT, burner.publicKey);
+      const res = await connection.getMultipleParsedAccounts([...entries.map((e) => e.ata), usdcAta]);
+      const values = res.value;
+      setUsdc((values[values.length - 1]?.data as any)?.parsed?.info?.tokenAmount?.uiAmount ?? 0);
       setViews((prev) => {
         const next = { ...prev };
-        for (const b of balances) {
-          if (!next[b.pda]) continue;
-          next[b.pda] = { ...next[b.pda], [b.key]: b.value };
-        }
+        entries.forEach((entry, i) => {
+          if (!next[entry.pda]) return;
+          const amount = (values[i]?.data as any)?.parsed?.info?.tokenAmount?.uiAmount ?? 0;
+          next[entry.pda] = { ...next[entry.pda], [entry.key]: amount };
+        });
         return next;
       });
+    } catch {
+      /* rate limit / transient RPC error: keep the last known balances */
     }
   }, [burner, client, connection, metas]);
 
   useEffect(() => {
     refreshChain();
-    const id = setInterval(refreshChain, 25000);
+    const id = setInterval(refreshChain, 45000);
     return () => clearInterval(id);
   }, [refreshChain]);
 
   useEffect(() => {
     refreshBalances();
-    const id = setInterval(refreshBalances, 25000);
+    const id = setInterval(refreshBalances, 45000);
     return () => clearInterval(id);
   }, [refreshBalances]);
 
   useEffect(() => {
     const load = () => fetchAllPrices(connection).then(setPrices).catch(() => {});
     load();
-    const id = setInterval(load, 18000);
+    const id = setInterval(load, 30000);
     return () => clearInterval(id);
   }, [connection]);
 
