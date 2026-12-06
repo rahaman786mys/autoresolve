@@ -52,9 +52,11 @@ export interface ResolutionRecord {
   pda: string;
   asset: AssetSymbol;
   strike: number;
+  comparator?: ">=" | "<=";
   endTs: number;
   side: "YES" | "NO";
   price: number;
+  publishTime?: number;
   resolvedAt: number;
   signature: string;
 }

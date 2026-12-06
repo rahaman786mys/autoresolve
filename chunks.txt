@@ -1,0 +1,10 @@
+/_next/static/chunks/117-11dd4200c829d4db.js
+/_next/static/chunks/389-3edd91d609801cb0.js
+/_next/static/chunks/3a91511d-9ecc7fbc622be9bd.js
+/_next/static/chunks/609-e7ea744e5e485e85.js
+/_next/static/chunks/app/layout-fb01c2d095bff59b.js
+/_next/static/chunks/app/page-c1463de4a75fb752.js
+/_next/static/chunks/fd9d1056-66408495c002d330.js
+/_next/static/chunks/main-app-f1a455f1c1f7388d.js
+/_next/static/chunks/polyfills-42372ed130431b0a.js
+/_next/static/chunks/webpack-8ab21460e3f8b5a2.js

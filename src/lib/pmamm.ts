@@ -50,16 +50,22 @@ export interface Quote {
   outputUi: number;
 }
 
-/** Quote a USDC -> YES/NO buy. The 2% fee is charged on the USDC leg. */
+/** Quote a USDC -> YES/NO buy. The 2% fee is charged on the USDC leg.
+ *
+ * The SDK's estimateSwapOutput is fee-unaware and optimistic on thin seeds, so the
+ * UI applies a conservative haircut before showing "you receive" and before setting
+ * the on-chain minOut. This keeps fills reliable while still reverting on real moves.
+ */
 export function quoteBuy(state: MarketState, amountRaw: number, side: "yes" | "no"): Quote {
   const usable = amountRaw * 0.98;
   const { output } = estimateSwapOutput(state.reserveYes, state.reserveNo, state.lEff, usable, side);
-  const outputRaw = Math.max(0, Math.floor(output));
+  const rawEstimate = Math.max(0, Math.floor(output));
+  const conservative = Math.floor(rawEstimate * 0.9);
   return {
-    outputRaw,
-    minOutRaw: Math.floor(outputRaw * 0.99),
+    outputRaw: conservative,
+    minOutRaw: Math.floor(conservative * 0.97),
     feeRaw: Math.floor(amountRaw * 0.02),
-    outputUi: outputRaw / 1e6,
+    outputUi: conservative / 1e6,
   };
 }
 

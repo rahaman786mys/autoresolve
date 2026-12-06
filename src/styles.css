@@ -1565,3 +1565,149 @@ code {
     display: none;
   }
 }
+
+/* ---------- probability spark ---------- */
+.prob-spark {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 9px;
+}
+
+.prob-spark > span {
+  color: var(--muted-2);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
+.spark,
+.spark-empty {
+  width: 120px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+
+/* ---------- settlement receipt ---------- */
+.receipt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(2, 4, 8, 0.7);
+  backdrop-filter: blur(7px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.receipt {
+  width: min(520px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, var(--panel-2), var(--bg-2));
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+
+.receipt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.receipt-head h3 {
+  margin: 0 0 4px;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+
+.receipt-head p {
+  margin: 0;
+  color: var(--muted-2);
+  font-size: 12px;
+}
+
+.receipt-outcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 13px;
+  border: 1px solid var(--border-soft);
+  background: rgba(0, 0, 0, 0.22);
+  margin-bottom: 14px;
+}
+
+.receipt-outcome span {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.receipt-outcome.yes span {
+  color: var(--green);
+}
+
+.receipt-outcome.no span {
+  color: var(--pink);
+}
+
+.receipt-outcome strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-rows {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.receipt-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.receipt-rows code {
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.receipt-rows a {
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-json {
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+  background: #070b12;
+  color: #9fb0c8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.55;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.receipt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

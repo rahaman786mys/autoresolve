@@ -69,6 +69,53 @@ function useNow(intervalMs = 1000): number {
   return now;
 }
 
+/** Tiny persisted probability history, sampled as the market poll refreshes. */
+function useHistory(key: string, value: number | null): number[] {
+  const storageKey = `ar_hist_${key}`;
+  const [points, setPoints] = useState<number[]>(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      return raw ? (JSON.parse(raw) as number[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    if (value == null) return;
+    setPoints((prev) => {
+      const next = [...prev, value].slice(-48);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        /* storage full / private mode */
+      }
+      return next;
+    });
+  }, [value, storageKey]);
+  return points;
+}
+
+function Sparkline({ points }: { points: number[] }) {
+  if (points.length < 2) return <div className="spark-empty" />;
+  const min = Math.min(...points, 0.01);
+  const max = Math.max(...points, 0.99);
+  const span = Math.max(max - min, 0.01);
+  const w = 120;
+  const h = 34;
+  const coords = points.map((p, i) => {
+    const x = (i / (points.length - 1)) * w;
+    const y = h - ((p - min) / span) * (h - 4) - 2;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const area = `0,${h} ${coords.join(" ")} ${w},${h}`;
+  return (
+    <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={area} fill="rgba(20,241,149,0.08)" />
+      <polyline points={coords.join(" ")} fill="none" stroke="var(--green)" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
 export default function App() {
   const connection = useMemo(() => new Connection(RPC_URL, "confirmed"), []);
   const client = useMemo(() => readClient(connection), [connection]);
@@ -85,6 +132,7 @@ export default function App() {
   const [usdc, setUsdc] = useState(0);
   const [resolutions, setResolutions] = useState<ResolutionRecord[]>([]);
   const [selected, setSelected] = useState<{ pda: string; side: "YES" | "NO" } | null>(null);
+  const [receipt, setReceipt] = useState<MarketView | null>(null);
   const [amount, setAmount] = useState("10");
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -553,6 +601,7 @@ export default function App() {
                 now={now}
                 price={prices[view.meta.asset]}
                 onBuy={openTrade}
+                onReceipt={setReceipt}
               />
             ))}
           </div>
@@ -572,6 +621,7 @@ export default function App() {
                     price={prices[view.meta.asset]}
                     onBuy={openTrade}
                     onClaim={claim}
+                    onReceipt={setReceipt}
                     busy={busy}
                   />
                 ))}
@@ -743,6 +793,14 @@ export default function App() {
         />
       )}
 
+      {receipt && (
+        <ReceiptModal
+          view={receipt}
+          record={resolutions.find((r) => r.pda === receipt.meta.pda)}
+          onClose={() => setReceipt(null)}
+        />
+      )}
+
       {toast && (
         <div className={`toast ${toast.kind}`} role="status">
           <div className="toast-mark">{toast.kind === "ok" ? "✓" : toast.kind === "err" ? "!" : "i"}</div>
@@ -775,6 +833,7 @@ function MarketCard({
   price,
   onBuy,
   onClaim,
+  onReceipt,
   busy,
 }: {
   view: MarketView;
@@ -782,9 +841,11 @@ function MarketCard({
   price: PythPrice | null;
   onBuy: (meta: MarketMeta, side: "YES" | "NO") => void;
   onClaim?: (meta: MarketMeta) => void;
+  onReceipt?: (view: MarketView) => void;
   busy?: string | null;
 }) {
   const { meta, state } = view;
+  const hist = useHistory(meta.pda, state?.price ?? null);
   const resolved = state?.resolved ?? false;
   const winner = state?.winningSide === 1 ? "YES" : state?.winningSide === 2 ? "NO" : null;
   const prob = state?.price ?? 0.5;
@@ -831,6 +892,10 @@ function MarketCard({
         <div className="prob-bar">
           <span className="prob-fill" style={{ width: `${Math.max(2, Math.min(100, prob * 100))}%` }} />
         </div>
+        <div className="prob-spark">
+          <span>probability, last few minutes</span>
+          <Sparkline points={hist} />
+        </div>
       </div>
 
       <div className="market-meta">
@@ -859,6 +924,9 @@ function MarketCard({
               {winner} won · no position
             </button>
           )}
+          <button className="btn btn-ghost" onClick={() => onReceipt?.(view)}>
+            Receipt
+          </button>
         </div>
       ) : (
         <div className="market-actions">
@@ -996,6 +1064,117 @@ function TradeDrawer({
           reverts instead of filling at a worse price.
         </p>
       </aside>
+    </div>
+  );
+}
+
+function ReceiptModal({
+  view,
+  record,
+  onClose,
+}: {
+  view: MarketView;
+  record?: ResolutionRecord;
+  onClose: () => void;
+}) {
+  const { meta, state } = view;
+  const winner = state?.winningSide === 1 ? "YES" : state?.winningSide === 2 ? "NO" : "—";
+  const payload = {
+    protocol: "AutoResolve",
+    version: 1,
+    market: {
+      pda: meta.pda,
+      question: `${meta.asset} ${meta.comparator} $${meta.strike.toFixed(2)}`,
+      expiry: new Date(meta.endTs * 1000).toISOString(),
+      endTs: meta.endTs,
+    },
+    settlement: {
+      winningSide: winner,
+      pythPrice: record?.price ?? null,
+      pythPublishTime: record?.publishTime ?? null,
+      resolvedAt: record?.resolvedAt ? new Date(record.resolvedAt * 1000).toISOString() : null,
+      transaction: record?.signature ?? null,
+    },
+    network: "solana-devnet",
+    pmAmmProgram: "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  };
+  const json = JSON.stringify(payload, null, 2);
+
+  async function copyJson() {
+    try {
+      await navigator.clipboard.writeText(json);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function download() {
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `autoresolve-${meta.pda.slice(0, 8)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="receipt-backdrop" onClick={onClose}>
+      <div className="receipt" onClick={(e) => e.stopPropagation()}>
+        <div className="receipt-head">
+          <div>
+            <span className="eyebrow">Proof of settlement</span>
+            <h3>
+              {meta.asset} {meta.comparator} ${meta.strike.toFixed(2)}
+            </h3>
+            <p>{new Date(meta.endTs * 1000).toLocaleString("en-US", { timeZoneName: "short" })}</p>
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
+
+        <div className={`receipt-outcome ${winner === "YES" ? "yes" : "no"}`}>
+          <span>{winner} won</span>
+          <strong>{record ? `Pyth $${record.price.toFixed(2)}` : "settled on-chain"}</strong>
+        </div>
+
+        <div className="receipt-rows">
+          <div>
+            <span>Market PDA</span>
+            <code>{meta.pda}</code>
+          </div>
+          <div>
+            <span>Price at settlement</span>
+            <strong>{record ? `$${record.price.toFixed(4)}` : "see tx"}</strong>
+          </div>
+          <div>
+            <span>Pyth publish time</span>
+            <strong>{record?.publishTime ? new Date(record.publishTime * 1000).toLocaleTimeString("en-US") : "—"}</strong>
+          </div>
+          <div>
+            <span>Resolver transaction</span>
+            {record?.signature ? (
+              <a href={explorerTx(record.signature)} target="_blank" rel="noreferrer">
+                {shortAddr(record.signature, 6)} ↗
+              </a>
+            ) : (
+              <strong>on-chain</strong>
+            )}
+          </div>
+        </div>
+
+        <pre className="receipt-json">{json}</pre>
+
+        <div className="receipt-actions">
+          <button className="btn btn-ghost btn-sm" onClick={copyJson}>
+            Copy JSON
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={download}>
+            Download receipt
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

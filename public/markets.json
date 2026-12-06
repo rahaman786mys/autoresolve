@@ -1,1 +1,62 @@
-[]
+[
+  {
+    "id": 5259887732332,
+    "pda": "e7poHtic6RyBqZhqWMhS9vtRkD6J4C8UDg5DaFA31hb",
+    "asset": "SOL",
+    "strike": 61.68,
+    "comparator": ">=",
+    "endTs": 1796595445,
+    "seed": 50,
+    "name": "AR:SOL>=61.68@1796595445"
+  },
+  {
+    "id": 232692693503585,
+    "pda": "7nQLELp1aJmueE797FecPE49ETQnd2r8mqDnuHeKPop6",
+    "asset": "SOL",
+    "strike": 62.29,
+    "comparator": ">=",
+    "endTs": 1796598446,
+    "seed": 50,
+    "name": "AR:SOL>=62.29@1796598445"
+  },
+  {
+    "id": 213502565841921,
+    "pda": "F5STmFnBTcUUHo3MrcATPrysbm2W98DqbcD5P9o4bbyi",
+    "asset": "BTC",
+    "strike": 46743.89,
+    "comparator": ">=",
+    "endTs": 1796681247,
+    "seed": 50,
+    "name": "AR:BTC>=46743.89@1796681245"
+  },
+  {
+    "id": 14703047816918,
+    "pda": "C92QLH8ddbi2fW4PsdCaSLQxZXogvH4Heee69Y5CSRvY",
+    "asset": "ETH",
+    "strike": 1450.94,
+    "comparator": ">=",
+    "endTs": 1796681248,
+    "seed": 50,
+    "name": "AR:ETH>=1450.94@1796681245"
+  },
+  {
+    "id": 152709858958582,
+    "pda": "97ubUBpAdXgtCdnB6WxgfnXjAV7wAJvcZJDFKksKZ3yE",
+    "asset": "SOL",
+    "strike": 63.83,
+    "comparator": ">=",
+    "endTs": 1796854049,
+    "seed": 50,
+    "name": "AR:SOL>=63.83@1796854045"
+  },
+  {
+    "id": 1191823798686,
+    "pda": "H6TnFZhPynaSjekQx39GDM1dXtnNyF49phefSgrSUn2w",
+    "asset": "BTC",
+    "strike": 45355.45,
+    "comparator": "<=",
+    "endTs": 1796854050,
+    "seed": 50,
+    "name": "AR:BTC<=45355.45@1796854045"
+  }
+]
