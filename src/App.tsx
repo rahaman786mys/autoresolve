@@ -11,7 +11,7 @@ import {
   type MarketMeta,
   type ResolutionRecord,
 } from "./lib/constants";
-import { fetchAllPrices, type PythPrice } from "./lib/pyth";
+import { fetchAllPrices, priceFeedPda, type PythPrice } from "./lib/pyth";
 import { formatProbability, formatUsdc, marketState, quoteBuy, readClient, signingClient, type MarketState } from "./lib/pmamm";
 import {
   explorerAddress,
@@ -262,6 +262,23 @@ export default function App() {
   }, [selectedView, amountRaw, selected]);
 
   const totalLiquidity = useMemo(() => metas.reduce((sum, m) => sum + (m.seed || 0), 0), [metas]);
+  const positionValue = useMemo(
+    () =>
+      liveViews.reduce((sum, v) => {
+        if (!v.state || v.state.resolved) return sum;
+        return sum + v.yesBal * v.state.price + v.noBal * (1 - v.state.price);
+      }, 0),
+    [liveViews],
+  );
+  const claimableValue = useMemo(
+    () =>
+      liveViews.reduce((sum, v) => {
+        if (!v.state?.resolved) return sum;
+        const winner = v.state.winningSide === 1 ? v.yesBal : v.state.winningSide === 2 ? v.noBal : 0;
+        return sum + winner;
+      }, 0),
+    [liveViews],
+  );
 
   async function fundUsdc() {
     setBusy("faucet");
@@ -647,6 +664,9 @@ export default function App() {
             <div className="portfolio-balance">
               <span className="label">mUSDC balance</span>
               <strong>{usdc.toFixed(2)}</strong>
+              <span className="portfolio-sub">
+                positions ≈ {(positionValue + claimableValue).toFixed(2)} mUSDC
+              </span>
               <button className="btn btn-primary btn-sm" onClick={fundUsdc} disabled={busy === "faucet"}>
                 {busy === "faucet" ? "Requesting…" : "Get test USDC"}
               </button>
@@ -1180,6 +1200,12 @@ function ReceiptModal({
             ) : (
               <strong>on-chain</strong>
             )}
+          </div>
+          <div>
+            <span>Pyth feed account</span>
+            <a href={explorerAddress(priceFeedPda(ASSETS[meta.asset].feedId).toBase58())} target="_blank" rel="noreferrer">
+              {shortAddr(priceFeedPda(ASSETS[meta.asset].feedId).toBase58(), 6)} ↗
+            </a>
           </div>
         </div>
 

@@ -1711,3 +1711,11 @@ code {
   justify-content: flex-end;
   gap: 8px;
 }
+
+.portfolio-sub {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
