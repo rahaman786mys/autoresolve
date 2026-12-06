@@ -70,6 +70,16 @@ AR:SOL>=62.34@1796600000
 
 The keeper derives the Pyth push-oracle price-feed PDA from the feed ID and reads `PriceUpdateV2` directly from Solana. Settlement therefore depends on the same on-chain data every Solana consumer can verify — not on an API key or a private price feed.
 
+## Live automation
+
+Three markets have already been auto-settled by Pyth (all NO), including one resolved entirely by the GitHub Actions keeper:
+
+- `SOL ≥ $61.68` → NO, Pyth $61.31
+- `SOL ≥ $61.27` → NO, Pyth $61.05
+- `SOL ≥ $62.29` → NO, Pyth $61.02 — [settlement tx](https://explorer.solana.com/tx/2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n?cluster=devnet)
+
+The full log is at [`public/resolutions.json`](public/resolutions.json).
+
 ## Run it locally
 
 ```bash
