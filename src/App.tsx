@@ -891,6 +891,9 @@ export default function App() {
           <p>Prediction markets that settle themselves. Built for the Solana Perps & Prediction Markets hackathon.</p>
         </div>
         <div className="footer-links">
+          <a href="./demo.mp4" target="_blank" rel="noreferrer">
+            Demo video ↗
+          </a>
           <a href="https://predict-pm-amm.dev" target="_blank" rel="noreferrer">
             pm-AMM docs ↗
           </a>

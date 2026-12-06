@@ -31,7 +31,7 @@ Built entirely during the hackathon: the app, Pyth decoder, market creator, sett
 - Live app: https://rahaman786mys.github.io/autoresolve/
 - GitHub: https://github.com/rahaman786mys/autoresolve
 - Settlement log: https://rahaman786mys.github.io/autoresolve/resolutions.json
-- Demo video: https://github.com/rahaman786mys/autoresolve/blob/main/docs/demo.mp4
+- Demo video: https://rahaman786mys.github.io/autoresolve/demo.mp4
 
 ## Bounty
 
