@@ -67,9 +67,11 @@ async function fetchPythPrice(connection, symbol) {
   if (!info || info.data.length < 125) throw new Error(`No Pyth account for ${symbol}`);
   const d = info.data;
   const price = d.readBigInt64LE(73);
+  const conf = d.readBigUInt64LE(81);
   const expo = d.readInt32LE(89);
   const publishTime = Number(d.readBigInt64LE(93));
-  return { price: Number(price) * Math.pow(10, expo), publishTime };
+  const factor = Math.pow(10, expo);
+  return { price: Number(price) * factor, conf: Number(conf) * factor, publishTime };
 }
 
 async function ensureUsdc(connection, pubkey, min = 50) {

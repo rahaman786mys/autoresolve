@@ -1157,6 +1157,17 @@ function ReceiptModal({
             <strong>{record ? `$${record.price.toFixed(4)}` : "see tx"}</strong>
           </div>
           <div>
+            <span>Pyth confidence</span>
+            <strong>{record?.conf != null ? `±$${record.conf.toFixed(4)}` : "—"}</strong>
+          </div>
+          <div>
+            <span>Distance to strike</span>
+            <strong>
+              {record ? `$${Math.abs(record.price - meta.strike).toFixed(4)}` : "—"}
+              {record?.conf != null && Math.abs(record.price - meta.strike) <= record.conf ? " · within band" : ""}
+            </strong>
+          </div>
+          <div>
             <span>Pyth publish time</span>
             <strong>{record?.publishTime ? new Date(record.publishTime * 1000).toLocaleTimeString("en-US") : "—"}</strong>
           </div>

@@ -56,6 +56,7 @@ export interface ResolutionRecord {
   endTs: number;
   side: "YES" | "NO";
   price: number;
+  conf?: number;
   publishTime?: number;
   resolvedAt: number;
   signature: string;

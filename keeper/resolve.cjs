@@ -46,6 +46,7 @@ async function main() {
         endTs: meta.endTs,
         side: side.toUpperCase(),
         price: Number(pyth.price.toFixed(4)),
+        conf: Number(pyth.conf.toFixed(4)),
         publishTime: pyth.publishTime,
         resolvedAt: Math.floor(Date.now() / 1000),
         signature,
