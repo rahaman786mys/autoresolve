@@ -1,5 +1,18 @@
 [
   {
+    "pda": "7nQLELp1aJmueE797FecPE49ETQnd2r8mqDnuHeKPop6",
+    "asset": "SOL",
+    "strike": 62.29,
+    "comparator": ">=",
+    "endTs": 1796598446,
+    "side": "NO",
+    "price": 61.0236,
+    "conf": 0.0164,
+    "publishTime": 1796598499,
+    "resolvedAt": 1796598513,
+    "signature": "2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n"
+  },
+  {
     "pda": "HKhLocHwMxWYMiGfkWg67EMnJSaufjPAsjoE1hwLpwot",
     "asset": "SOL",
     "strike": 61.27,
