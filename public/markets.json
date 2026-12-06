@@ -30,6 +30,26 @@
     "name": "AR:SOL>=62.29@1796598445"
   },
   {
+    "id": 175823453618413,
+    "pda": "EmEA1r6G7zRqGqq8zc3JkvkymuwHbN2xE4KTD4i2ESet",
+    "asset": "SOL",
+    "strike": 61.31,
+    "comparator": ">=",
+    "endTs": 1796599428,
+    "seed": 50,
+    "name": "AR:SOL>=61.31@1796599428"
+  },
+  {
+    "id": 241764870394949,
+    "pda": "C1q4e4DYNmrJZ7uPzAPCgGsfe5DXWQvTJYtNoBfk2zHw",
+    "asset": "SOL",
+    "strike": 61.92,
+    "comparator": ">=",
+    "endTs": 1796602429,
+    "seed": 50,
+    "name": "AR:SOL>=61.92@1796602428"
+  },
+  {
     "id": 213502565841921,
     "pda": "F5STmFnBTcUUHo3MrcATPrysbm2W98DqbcD5P9o4bbyi",
     "asset": "BTC",
@@ -50,6 +70,26 @@
     "name": "AR:ETH>=1450.94@1796681245"
   },
   {
+    "id": 111538916438692,
+    "pda": "9jHUmxodrRAGEZTT2neJLQkAADnGANebZzCN7sfnQ774",
+    "asset": "BTC",
+    "strike": 46714.26,
+    "comparator": ">=",
+    "endTs": 1796685230,
+    "seed": 50,
+    "name": "AR:BTC>=46714.26@1796685228"
+  },
+  {
+    "id": 132191446561045,
+    "pda": "7umdsyXApSToAMFD8eiiqeZqfyNay96fmQsk8gzkY8bA",
+    "asset": "ETH",
+    "strike": 1450.5,
+    "comparator": ">=",
+    "endTs": 1796685231,
+    "seed": 50,
+    "name": "AR:ETH>=1450.50@1796685228"
+  },
+  {
     "id": 152709858958582,
     "pda": "97ubUBpAdXgtCdnB6WxgfnXjAV7wAJvcZJDFKksKZ3yE",
     "asset": "SOL",
@@ -68,5 +108,25 @@
     "endTs": 1796854050,
     "seed": 50,
     "name": "AR:BTC<=45355.45@1796854045"
+  },
+  {
+    "id": 3607244611839,
+    "pda": "F88kyVRyPHQHFyZ4rhtdHZ9xus9jy3cs2oy848tVeS8k",
+    "asset": "SOL",
+    "strike": 63.44,
+    "comparator": ">=",
+    "endTs": 1796858033,
+    "seed": 50,
+    "name": "AR:SOL>=63.44@1796858028"
+  },
+  {
+    "id": 21776403692774,
+    "pda": "ADxWiQW7AuZqAnJeKfgf77hQBikkiCSkmKgyGU53HYNg",
+    "asset": "BTC",
+    "strike": 45326.71,
+    "comparator": "<=",
+    "endTs": 1796858034,
+    "seed": 50,
+    "name": "AR:BTC<=45326.71@1796858028"
   }
 ]
