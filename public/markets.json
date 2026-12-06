@@ -10,6 +10,16 @@
     "name": "AR:SOL>=61.68@1796595445"
   },
   {
+    "id": 7482586925413,
+    "pda": "HKhLocHwMxWYMiGfkWg67EMnJSaufjPAsjoE1hwLpwot",
+    "asset": "SOL",
+    "strike": 61.27,
+    "comparator": ">=",
+    "endTs": 1796596559,
+    "seed": 20,
+    "name": "AR:SOL>=61.27@1796596559"
+  },
+  {
     "id": 232692693503585,
     "pda": "7nQLELp1aJmueE797FecPE49ETQnd2r8mqDnuHeKPop6",
     "asset": "SOL",
