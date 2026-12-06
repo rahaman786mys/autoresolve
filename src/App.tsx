@@ -1088,8 +1088,8 @@ function TradeDrawer({
             : `Buy ${side} for ${Number.isFinite(parsed) ? parsed.toFixed(2) : "0.00"} mUSDC`}
         </button>
         <p className="fineprint">
-          Trades are executed against the PREDICT pm-AMM on Solana devnet. If the price moves beyond 1%, the trade
-          reverts instead of filling at a worse price.
+          Trades fill against the PREDICT pm-AMM on Solana devnet. The quote is a spot estimate; the devnet guard
+          rejects fills below half of it, and production would simulate the exact curve fill.
         </p>
       </aside>
     </div>
