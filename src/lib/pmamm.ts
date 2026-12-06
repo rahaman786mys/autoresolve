@@ -50,20 +50,20 @@ export interface Quote {
   outputUi: number;
 }
 
-/** Quote a USDC -> YES/NO buy. The 2% fee is charged on the USDC leg.
+/** Quote a USDC -> YES/NO buy.
  *
- * The SDK's estimateSwapOutput is fee-unaware and optimistic on thin seeds, so the
- * UI applies a conservative haircut before showing "you receive" and before setting
- * the on-chain minOut. This keeps fills reliable while still reverting on real moves.
+ * The SDK's estimateSwapOutput mixes reserve and USDC scales on these markets, so the
+ * UI quotes from the live probability instead: tokens = USD * 0.98 / price, with a
+ * conservative haircut. The on-chain minOut is a wide devnet sanity floor; production
+ * would simulate the exact fill or use a tighter bound.
  */
 export function quoteBuy(state: MarketState, amountRaw: number, side: "yes" | "no"): Quote {
-  const usable = amountRaw * 0.98;
-  const { output } = estimateSwapOutput(state.reserveYes, state.reserveNo, state.lEff, usable, side);
-  const rawEstimate = Math.max(0, Math.floor(output));
-  const conservative = Math.floor(rawEstimate * 0.9);
+  const price = side === "yes" ? state.price : 1 - state.price;
+  const expected = price > 0.001 && price < 0.999 ? (amountRaw * 0.98) / price : 0;
+  const conservative = Math.max(0, Math.floor(expected * 0.9));
   return {
     outputRaw: conservative,
-    minOutRaw: Math.floor(conservative * 0.97),
+    minOutRaw: Math.floor(conservative * 0.5),
     feeRaw: Math.floor(amountRaw * 0.02),
     outputUi: conservative / 1e6,
   };

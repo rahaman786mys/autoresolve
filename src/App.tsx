@@ -1057,8 +1057,8 @@ function TradeDrawer({
             <strong>{quote ? `${(quote.feeRaw / 1e6).toFixed(2)} mUSDC (2%)` : "2%"}</strong>
           </div>
           <div>
-            <span>Slippage guard</span>
-            <strong>3% below the conservative quote</strong>
+            <span>Devnet guard</span>
+            <strong>rejects fills below half the quote</strong>
           </div>
         </div>
 
