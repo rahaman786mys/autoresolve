@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: create-markets
@@ -38,3 +39,13 @@ jobs:
           git add public/markets.json
           git commit -m "chore: new market series"
           git push
+
+      - name: Trigger Pages deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet HEAD^ HEAD -- public/markets.json; then
+            echo "no manifest change"
+            exit 0
+          fi
+          gh workflow run pages.yml --repo ${{ github.repository }}
