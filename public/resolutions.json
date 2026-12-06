@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "pda": "e7poHtic6RyBqZhqWMhS9vtRkD6J4C8UDg5DaFA31hb",
+    "asset": "SOL",
+    "strike": 61.68,
+    "comparator": ">=",
+    "endTs": 1796595445,
+    "side": "NO",
+    "price": 61.3105,
+    "publishTime": 1796595776,
+    "resolvedAt": 1796595792,
+    "signature": "58ycRAogroLJ3cjnS2VvExXbU99gTq53VKVe4aNTqh74UpBaQSBcQM4wi79kJeBqJ8ZuDtCiNknrvdVXLL8q22r4"
+  }
+]

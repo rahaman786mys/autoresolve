@@ -1,6 +1,6 @@
 import { PublicKey } from "@solana/web3.js";
 
-export const RPC_URL = "https://api.devnet.solana.com";
+export const RPC_URL = "https://devnet.rpcpool.com";
 export const PM_AMM_PROGRAM_ID = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
 export const USDC_MINT = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"); // devnet mUSDC
 export const FAUCET_URL = "https://pm-amm-devnet.vercel.app/api/faucet";

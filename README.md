@@ -96,7 +96,7 @@ Environment variables for CI:
 | Variable | Purpose |
 | --- | --- |
 | `BUILDER_SECRET` | JSON array secret key of the market authority (GitHub Actions secret) |
-| `RPC_URL` | Optional Solana RPC override (defaults to devnet public RPC) |
+| `RPC_URL` | Optional Solana RPC override (defaults to `https://devnet.rpcpool.com`) |
 
 ## Settlement policy (MVP)
 
