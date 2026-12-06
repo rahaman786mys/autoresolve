@@ -5,7 +5,7 @@
 **Live app:** https://rahaman786mys.github.io/autoresolve/
 **Repo:** https://github.com/rahaman786mys/autoresolve
 **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json
-**Demo video:** _add link_
+**Demo video:** https://github.com/rahaman786mys/autoresolve/blob/main/docs/demo.mp4
 **Screenshots:** `docs/hero.png`, `docs/markets.png`, `docs/trade.png`, `docs/receipt.png`, `docs/hedge.png`
 
 ## One-paragraph pitch
