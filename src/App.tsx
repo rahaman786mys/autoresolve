@@ -134,6 +134,8 @@ export default function App() {
   const [selected, setSelected] = useState<{ pda: string; side: "YES" | "NO" } | null>(null);
   const [receipt, setReceipt] = useState<MarketView | null>(null);
   const [amount, setAmount] = useState("5");
+  const [hedgeSize, setHedgeSize] = useState("10");
+  const [hedgeEntry, setHedgeEntry] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -279,6 +281,19 @@ export default function App() {
       }, 0),
     [liveViews],
   );
+  const hedgeMarket = useMemo(() => openViews.find((v) => v.meta.asset === "SOL" && v.state), [openViews]);
+  const hedge = useMemo(() => {
+    if (!hedgeMarket?.state) return null;
+    const size = Math.max(0, Number.parseFloat(hedgeSize) || 0);
+    const entry = Number.parseFloat(hedgeEntry) || prices.SOL?.price || hedgeMarket.meta.strike;
+    const strike = hedgeMarket.meta.strike;
+    const prob = hedgeMarket.state.price;
+    if (size <= 0 || strike <= entry) return { size, entry, strike, prob, valid: false };
+    const perpLossAtStrike = size * (strike - entry);
+    const noTokens = perpLossAtStrike;
+    const cost = noTokens * (1 - prob);
+    return { size, entry, strike, prob, valid: true, perpLossAtStrike, noTokens, cost };
+  }, [hedgeMarket, hedgeSize, hedgeEntry, prices.SOL]);
 
   async function fundUsdc() {
     setBusy("faucet");
@@ -401,6 +416,7 @@ export default function App() {
         <nav className="nav">
           <a href="#markets">Markets</a>
           <a href="#portfolio">Portfolio</a>
+          <a href="#hedge">Hedge</a>
           <a href="#how">How it works</a>
         </nav>
         <div className="topbar-right">
@@ -714,6 +730,94 @@ export default function App() {
                     </div>
                   );
                 })}
+            </div>
+          )}
+        </section>
+
+        <section id="hedge" className="section">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Perps × prediction markets</p>
+              <h2>Hedge a long with a binary.</h2>
+            </div>
+            <p className="section-note">No perp account needed. A NO position pays if price ends below the strike.</p>
+          </div>
+          {hedgeMarket && hedge ? (
+            <div className="hedge-grid">
+              <div className="hedge-panel">
+                <div className="hedge-inputs">
+                  <label>
+                    <span>Long size (SOL)</span>
+                    <input inputMode="decimal" value={hedgeSize} onChange={(e) => setHedgeSize(e.target.value.replace(/[^0-9.]/g, ""))} />
+                  </label>
+                  <label>
+                    <span>Entry price</span>
+                    <input
+                      inputMode="decimal"
+                      placeholder={prices.SOL ? prices.SOL.price.toFixed(2) : "0.00"}
+                      value={hedgeEntry}
+                      onChange={(e) => setHedgeEntry(e.target.value.replace(/[^0-9.]/g, ""))}
+                    />
+                  </label>
+                </div>
+                <div className="hedge-market">
+                  <span>Hedge market</span>
+                  <strong>
+                    SOL ≥ ${hedgeMarket.meta.strike.toFixed(2)} · {formatCountdown(hedgeMarket.meta.endTs, now)} left · NO{" "}
+                    {(100 - hedge.prob * 100).toFixed(1)}¢
+                  </strong>
+                </div>
+                {hedge.valid ? (
+                  <>
+                    <div className="hedge-stats">
+                      <div>
+                        <span>Perp loss at strike</span>
+                        <strong>${hedge.perpLossAtStrike!.toFixed(2)}</strong>
+                      </div>
+                      <div>
+                        <span>NO tokens to buy</span>
+                        <strong>{hedge.noTokens!.toFixed(2)}</strong>
+                      </div>
+                      <div>
+                        <span>Hedge cost</span>
+                        <strong>${hedge.cost!.toFixed(2)}</strong>
+                      </div>
+                      <div>
+                        <span>Net loss at strike</span>
+                        <strong>−${hedge.cost!.toFixed(2)}</strong>
+                      </div>
+                    </div>
+                    <button className="btn btn-no" onClick={() => openTrade(hedgeMarket.meta, "NO")}>
+                      Buy the NO hedge
+                    </button>
+                  </>
+                ) : (
+                  <div className="hedge-warning">
+                    Enter a long size and an entry below the ${hedgeMarket.meta.strike.toFixed(2)} strike. The hedge caps
+                    the loss between entry and strike; below the strike the perp keeps losing, offset by the fixed NO
+                    payout.
+                  </div>
+                )}
+              </div>
+              <div className="hedge-copy">
+                <h3>Why this works</h3>
+                <p>
+                  A binary NO token pays 1 mUSDC if the market settles below its strike. Buying exactly
+                  <code> size × (strike − entry) </code>
+                  NO tokens makes that payout equal your perp loss at the strike. At or above the strike you keep the
+                  perp upside and lose only the premium; below it, the fixed payout absorbs the loss down to the strike.
+                </p>
+                <p>
+                  The pm-AMM prices the hedge continuously, so the cost is visible before you sign. This is the kind of
+                  position a perp trader can actually use: a defined downside with no liquidation risk on the hedge
+                  itself.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="empty">
+              <strong>No live SOL market to hedge against.</strong>
+              <p>A new series is seeded daily.</p>
             </div>
           )}
         </section>

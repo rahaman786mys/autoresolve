@@ -18,6 +18,7 @@ AutoResolve is a crypto-price prediction market on Solana where every market res
 - **Settlement**: a GitHub Actions keeper runs every 5 minutes, reads the Pyth `PriceUpdateV2` account, and resolves expired markets. The settlement log is committed to the repo and served by the app.
 - **Payouts**: winning tokens claim 1:1 for mUSDC. Losing tokens expire worthless.
 - **Receipts**: every settled market exposes a JSON receipt (winning side, Pyth price, confidence, publish time, resolver tx) plus an **on-chain verification** button that re-reads the market account and checks the receipt.
+- **Perp hedge**: a calculator sizes a NO position that offsets a long perp loss at the strike, using the live pm-AMM premium.
 - **Automation**: the daily workflow creates a fresh market series; the settlement workflow resolves it; Pages redeploys the app.
 
 ## Why pm-AMM is core, not a side feature

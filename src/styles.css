@@ -1741,3 +1741,136 @@ code {
   background: rgba(255, 93, 143, 0.08);
   color: #ffb3c9;
 }
+
+/* ---------- hedge ---------- */
+.section-note {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted-2);
+  font-size: 12.5px;
+  text-align: right;
+}
+
+.hedge-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+}
+
+.hedge-panel,
+.hedge-copy {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+
+.hedge-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hedge-inputs label span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.hedge-inputs input {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--text);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.hedge-inputs input:focus {
+  border-color: rgba(201, 255, 79, 0.4);
+}
+
+.hedge-market {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: baseline;
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.18);
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.hedge-market strong {
+  color: var(--text);
+  font-size: 13px;
+  text-align: right;
+}
+
+.hedge-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.hedge-stats > div {
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.hedge-stats strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hedge-panel .btn {
+  width: 100%;
+}
+
+.hedge-warning {
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 184, 76, 0.25);
+  background: rgba(255, 184, 76, 0.06);
+  border-radius: 11px;
+  color: #ffe0a8;
+  font-size: 12.5px;
+}
+
+.hedge-copy h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.hedge-copy p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 980px) {
+  .hedge-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-note {
+    text-align: left;
+  }
+}
