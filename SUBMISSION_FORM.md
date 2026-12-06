@@ -43,7 +43,7 @@ All of it. The repo was created during the hackathon and contains the full app, 
 
 ## Traction
 
-- 7 markets created (5 live), 320+ mUSDC seeded.
+- 13 markets created (10 live), 620 mUSDC seeded.
 - Real YES/NO trades through the app.
 - 2 markets already auto-settled by Pyth, with a winning NO position claimed on-chain.
 - Settlement txs are in `public/resolutions.json` and linked in the app.
