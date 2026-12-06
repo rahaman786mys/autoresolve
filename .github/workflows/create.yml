@@ -1,0 +1,39 @@
+name: Create market series
+
+on:
+  schedule:
+    - cron: "0 14 * * *" # daily at 14:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: create-markets
+  cancel-in-progress: false
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Create markets
+        env:
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+        run: node keeper/create-markets.cjs
+      - name: Commit market manifest
+        run: |
+          if git diff --quiet public/markets.json; then
+            echo "no new markets"
+            exit 0
+          fi
+          git config user.name "autoresolve-keeper"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/markets.json
+          git commit -m "chore: new market series"
+          git push

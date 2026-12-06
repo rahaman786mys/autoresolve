@@ -1,0 +1,70 @@
+/**
+ * AutoResolve keeper: settle every expired market from Pyth.
+ *
+ *   BUILDER_SECRET='[...]' node keeper/resolve.cjs
+ *
+ * Run from cron/GitHub Actions every minute. For each expired, unresolved market:
+ *  - read the on-chain Pyth price for the market's asset
+ *  - compare it to the strike (the same comparison encoded in the name)
+ *  - submit resolveMarket(yes|no) as the market authority
+ *  - append the settlement to public/resolutions.json
+ */
+const { Connection } = require("@solana/web3.js");
+const { RPC, loadBuilder, getClient, readJson, writeJson, fetchPythPrice, MARKETS_FILE, RESOLUTIONS_FILE } = require("./common.cjs");
+
+async function main() {
+  const builder = loadBuilder();
+  const connection = new Connection(RPC, "confirmed");
+  const client = getClient(connection, builder);
+  const markets = readJson(MARKETS_FILE, []);
+  const resolutions = readJson(RESOLUTIONS_FILE, []);
+  const now = Math.floor(Date.now() / 1000);
+
+  let resolved = 0;
+  for (const meta of markets) {
+    if (!meta?.pda || !meta?.endTs) continue;
+    if (meta.endTs > now - 5) continue;
+    try {
+      const account = await client.fetchMarket(meta.pda);
+      if (!account) continue;
+      if (account.resolved) continue;
+
+      const pyth = await fetchPythPrice(connection, meta.asset);
+      const above = pyth.price >= meta.strike;
+      const yesWins = meta.comparator === ">=" ? above : !above;
+      const side = yesWins ? "yes" : "no";
+
+      console.log(
+        `resolving ${meta.asset}${meta.comparator}${meta.strike} @ ${meta.endTs} with Pyth $${pyth.price.toFixed(2)} -> ${side.toUpperCase()}`,
+      );
+      const signature = await client.send.resolveMarket(meta.pda, side);
+      resolutions.unshift({
+        pda: meta.pda,
+        asset: meta.asset,
+        strike: meta.strike,
+        comparator: meta.comparator,
+        endTs: meta.endTs,
+        side: side.toUpperCase(),
+        price: Number(pyth.price.toFixed(4)),
+        publishTime: pyth.publishTime,
+        resolvedAt: Math.floor(Date.now() / 1000),
+        signature,
+      });
+      resolved++;
+    } catch (err) {
+      console.error(`resolve ${meta.pda} failed:`, err.message || err);
+    }
+  }
+
+  if (resolved > 0) {
+    writeJson(RESOLUTIONS_FILE, resolutions.slice(0, 200));
+    console.log(`resolved ${resolved} market(s); wrote ${RESOLUTIONS_FILE}`);
+  } else {
+    console.log("nothing to resolve");
+  }
+}
+
+main().catch((err) => {
+  console.error(err.message || err);
+  process.exit(1);
+});

@@ -1,0 +1,39 @@
+name: Settle markets
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: settle
+  cancel-in-progress: false
+
+jobs:
+  settle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Resolve expired markets from Pyth
+        env:
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+        run: node keeper/resolve.cjs
+      - name: Commit settlement log
+        run: |
+          if git diff --quiet public/resolutions.json; then
+            echo "no settlements"
+            exit 0
+          fi
+          git config user.name "autoresolve-keeper"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/resolutions.json
+          git commit -m "chore: settlement log"
+          git push

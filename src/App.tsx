@@ -1,0 +1,1001 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { Connection, Keypair, PublicKey } from "@solana/web3.js";
+import {
+  ASSETS,
+  FAUCET_URL,
+  RPC_URL,
+  SOL_FAUCET_URL,
+  USDC_MINT,
+  type AssetSymbol,
+  type MarketMeta,
+  type ResolutionRecord,
+} from "./lib/constants";
+import { fetchAllPrices, type PythPrice } from "./lib/pyth";
+import { formatProbability, formatUsdc, marketState, quoteBuy, readClient, signingClient, type MarketState } from "./lib/pmamm";
+import {
+  explorerAddress,
+  explorerTx,
+  getOutcomeBalance,
+  getSol,
+  getUsdc,
+  loadOrCreateBurner,
+  requestFaucet,
+  saveBurner,
+  shortAddr,
+} from "./lib/wallet";
+
+type Toast = { kind: "ok" | "err" | "info"; title: string; body?: string; sig?: string };
+
+interface MarketView {
+  meta: MarketMeta;
+  state: MarketState | null;
+  error?: string;
+  yesMint?: PublicKey;
+  noMint?: PublicKey;
+  yesBal: number;
+  noBal: number;
+}
+
+function formatCountdown(endTs: number, now: number): string {
+  const left = endTs - now;
+  if (left <= 0) return "ended";
+  const d = Math.floor(left / 86400);
+  const h = Math.floor((left % 86400) / 3600);
+  const m = Math.floor((left % 3600) / 60);
+  const s = left % 60;
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function fmtDate(ts: number): string {
+  return new Date(ts * 1000).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
+function useNow(intervalMs = 1000): number {
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+export default function App() {
+  const connection = useMemo(() => new Connection(RPC_URL, "confirmed"), []);
+  const client = useMemo(() => readClient(connection), [connection]);
+  const [burner, setBurner] = useState<Keypair>(() => loadOrCreateBurner());
+  const [secretInput, setSecretInput] = useState("");
+  const [metas, setMetas] = useState<MarketMeta[]>([]);
+  const [views, setViews] = useState<Record<string, MarketView>>({});
+  const [prices, setPrices] = useState<Record<AssetSymbol, PythPrice | null>>({
+    SOL: null,
+    BTC: null,
+    ETH: null,
+  });
+  const [sol, setSol] = useState(0);
+  const [usdc, setUsdc] = useState(0);
+  const [resolutions, setResolutions] = useState<ResolutionRecord[]>([]);
+  const [selected, setSelected] = useState<{ pda: string; side: "YES" | "NO" } | null>(null);
+  const [amount, setAmount] = useState("10");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [walletOpen, setWalletOpen] = useState(false);
+  const now = useNow();
+  const toastTimer = useRef<number | null>(null);
+
+  const showToast = useCallback((t: Toast) => {
+    setToast(t);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 7000);
+  }, []);
+
+  // Load the market manifest.
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}markets.json?ts=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setMetas(Array.isArray(data) ? data : []))
+      .catch(() => setMetas([]));
+    fetch(`${import.meta.env.BASE_URL}resolutions.json?ts=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setResolutions(Array.isArray(data) ? data : []))
+      .catch(() => setResolutions([]));
+  }, []);
+
+  const refreshChain = useCallback(async () => {
+    if (metas.length === 0) return;
+    const next: Record<string, MarketView> = {};
+    await Promise.all(
+      metas.map(async (meta) => {
+        const prev = views[meta.pda];
+        try {
+          const account = await client.fetchMarket(new PublicKey(meta.pda));
+          if (!account) throw new Error("market not found");
+          const state = marketState(account);
+          next[meta.pda] = {
+            meta,
+            state,
+            yesMint: client.yesMint(new PublicKey(meta.pda)),
+            noMint: client.noMint(new PublicKey(meta.pda)),
+            yesBal: prev?.yesBal ?? 0,
+            noBal: prev?.noBal ?? 0,
+          };
+        } catch (err: any) {
+          next[meta.pda] = { meta, state: null, error: err?.message || "read failed", yesBal: 0, noBal: 0 };
+        }
+      }),
+    );
+    setViews(next);
+  }, [metas, client, views]);
+
+  const refreshBalances = useCallback(async () => {
+    try {
+      const [solBal, usdcBal] = await Promise.all([getSol(connection, burner.publicKey), getUsdc(connection, burner.publicKey)]);
+      setSol(solBal);
+      setUsdc(usdcBal);
+    } catch {
+      /* devnet RPC hiccup */
+    }
+    if (metas.length > 0) {
+      const mints: { pda: string; key: "yesBal" | "noBal"; mint: PublicKey }[] = [];
+      for (const meta of metas) {
+        try {
+          const pda = new PublicKey(meta.pda);
+          mints.push({ pda: meta.pda, key: "yesBal", mint: client.yesMint(pda) });
+          mints.push({ pda: meta.pda, key: "noBal", mint: client.noMint(pda) });
+        } catch {
+          /* ignore */
+        }
+      }
+      const balances = await Promise.all(
+        mints.map(async (entry) => ({
+          ...entry,
+          value: await getOutcomeBalance(connection, entry.mint, burner.publicKey),
+        })),
+      );
+      setViews((prev) => {
+        const next = { ...prev };
+        for (const b of balances) {
+          if (!next[b.pda]) continue;
+          next[b.pda] = { ...next[b.pda], [b.key]: b.value };
+        }
+        return next;
+      });
+    }
+  }, [burner, client, connection, metas]);
+
+  useEffect(() => {
+    refreshChain();
+    const id = setInterval(refreshChain, 25000);
+    return () => clearInterval(id);
+  }, [refreshChain]);
+
+  useEffect(() => {
+    refreshBalances();
+    const id = setInterval(refreshBalances, 25000);
+    return () => clearInterval(id);
+  }, [refreshBalances]);
+
+  useEffect(() => {
+    const load = () => fetchAllPrices(connection).then(setPrices).catch(() => {});
+    load();
+    const id = setInterval(load, 18000);
+    return () => clearInterval(id);
+  }, [connection]);
+
+  const liveViews = useMemo(
+    () => Object.values(views).sort((a, b) => a.meta.endTs - b.meta.endTs),
+    [views],
+  );
+  const openViews = liveViews.filter((v) => v.state && !v.state.resolved && v.meta.endTs > now);
+  const resolvedViews = liveViews.filter((v) => v.state?.resolved);
+  const selectedView = selected ? views[selected.pda] : undefined;
+  const amountRaw = useMemo(() => {
+    const n = Number.parseFloat(amount);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.floor(n * 1e6);
+  }, [amount]);
+  const quote = useMemo(() => {
+    if (!selectedView?.state || selectedView.state.resolved || amountRaw <= 0) return null;
+    return quoteBuy(selectedView.state, amountRaw, selected!.side === "YES" ? "yes" : "no");
+  }, [selectedView, amountRaw, selected]);
+
+  const totalLiquidity = useMemo(() => metas.reduce((sum, m) => sum + (m.seed || 0), 0), [metas]);
+
+  async function fundUsdc() {
+    setBusy("faucet");
+    const res = await requestFaucet(burner.publicKey);
+    if (!res.ok) {
+      setBusy(null);
+      showToast({ kind: "err", title: "Faucet unavailable", body: res.error });
+      return;
+    }
+    showToast({
+      kind: "ok",
+      title: "1,000 mUSDC requested",
+      body: res.solSkipped ? "The shared faucet is out of devnet SOL — see the gas banner below." : "Confirming on devnet…",
+      sig: res.signature,
+    });
+    // Poll for the balance to land.
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const bal = await getUsdc(connection, burner.publicKey);
+      if (bal > 0) {
+        setUsdc(bal);
+        break;
+      }
+    }
+    await refreshBalances();
+    setBusy(null);
+  }
+
+  function applySecret() {
+    try {
+      const arr = JSON.parse(secretInput);
+      if (!Array.isArray(arr) || arr.length !== 64) throw new Error("Expected a 64-byte JSON array");
+      const kp = Keypair.fromSecretKey(Uint8Array.from(arr));
+      saveBurner(kp);
+      setBurner(kp);
+      setSecretInput("");
+      setWalletOpen(false);
+      showToast({ kind: "ok", title: "Wallet imported", body: shortAddr(kp.publicKey.toBase58(), 6) });
+    } catch (err: any) {
+      showToast({ kind: "err", title: "Invalid secret key", body: String(err?.message || err) });
+    }
+  }
+
+  async function submitTrade() {    if (!selected || !selectedView?.state || !quote) return;
+    if (sol < 0.002) {
+      showToast({ kind: "err", title: "Devnet SOL needed", body: "Send a little devnet SOL to your burner for transaction fees." });
+      return;
+    }
+    setBusy("trade");
+    try {
+      const sc = signingClient(connection, burner);
+      const direction = selected.side === "YES" ? "usdcToYes" : "usdcToNo";
+      const sig = await sc.send.swap(new PublicKey(selected.pda), direction as any, amountRaw, quote.minOutRaw);
+      showToast({
+        kind: "ok",
+        title: `Bought ${selected.side}`,
+        body: `${formatUsdc(amountRaw)} mUSDC → ~${quote.outputUi.toFixed(2)} ${selected.side}`,
+        sig,
+      });
+      setSelected(null);
+      await refreshChain();
+      await refreshBalances();
+    } catch (err: any) {
+      const msg = String(err?.message || err);
+      let friendly = msg;
+      if (msg.includes("3012") || msg.includes("AccountNotInitialized")) friendly = "Token account missing — retry, the SDK should create it.";
+      if (msg.includes("6007") || msg.includes("SlippageExceeded")) friendly = "Price moved beyond slippage. Retry for a fresh quote.";
+      if (msg.includes("insufficient") || msg.includes("0x1")) friendly = "Not enough mUSDC or SOL for this trade.";
+      showToast({ kind: "err", title: "Trade failed", body: friendly });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function claim(meta: MarketMeta) {
+    setBusy(`claim-${meta.pda}`);
+    try {
+      const sc = signingClient(connection, burner);
+      const sig = await sc.send.claimWinnings(new PublicKey(meta.pda));
+      showToast({ kind: "ok", title: "Winnings claimed", body: "1 mUSDC per winning token sent to your wallet.", sig });
+      await refreshBalances();
+      await refreshChain();
+    } catch (err: any) {
+      showToast({ kind: "err", title: "Claim failed", body: String(err?.message || err) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function openTrade(meta: MarketMeta, side: "YES" | "NO") {
+    setSelected({ pda: meta.pda, side });
+    setAmount("10");
+  }
+
+  const copy = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast({ kind: "info", title: `${label} copied` });
+    } catch {
+      showToast({ kind: "err", title: "Copy failed" });
+    }
+  };
+
+  const gasLow = sol < 0.002;
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <a className="brand" href="#top">
+          <span className="brand-mark">
+            <span />
+          </span>
+          <span>
+            Auto<span className="brand-accent">Resolve</span>
+          </span>
+        </a>
+        <nav className="nav">
+          <a href="#markets">Markets</a>
+          <a href="#portfolio">Portfolio</a>
+          <a href="#how">How it works</a>
+        </nav>
+        <div className="topbar-right">
+          <span className="network-pill">
+            <i className="dot" /> Devnet
+          </span>
+          <button className="wallet-pill" onClick={() => setWalletOpen((v) => !v)}>
+            <span className="wallet-avatar">{burner.publicKey.toBase58().slice(0, 2)}</span>
+            {shortAddr(burner.publicKey.toBase58())}
+            <span className="wallet-balance">{usdc.toFixed(2)} mUSDC</span>
+          </button>
+        </div>
+      </header>
+
+      {walletOpen && (
+        <div className="wallet-pop">
+          <div className="wallet-pop-head">
+            <div>
+              <p className="eyebrow">Your burner wallet</p>
+              <code>{shortAddr(burner.publicKey.toBase58(), 6)}</code>
+            </div>
+            <button className="icon-btn" onClick={() => setWalletOpen(false)} aria-label="Close">
+              ×
+            </button>
+          </div>
+          <div className="wallet-pop-grid">
+            <div>
+              <span className="label">mUSDC</span>
+              <strong>{usdc.toFixed(2)}</strong>
+            </div>
+            <div>
+              <span className="label">SOL (gas)</span>
+              <strong className={gasLow ? "warn" : ""}>{sol.toFixed(4)}</strong>
+            </div>
+          </div>
+          <div className="wallet-pop-actions">
+            <button className="btn btn-primary btn-sm" onClick={fundUsdc} disabled={busy === "faucet"}>
+              {busy === "faucet" ? "Requesting…" : "Get 1,000 test USDC"}
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={() => copy(burner.publicKey.toBase58(), "Address")}>
+              Copy address
+            </button>
+            <a className="btn btn-ghost btn-sm" href={explorerAddress(burner.publicKey.toBase58())} target="_blank" rel="noreferrer">
+              Explorer ↗
+            </a>
+          </div>
+          <details className="import-wallet">
+            <summary>Use an existing devnet wallet</summary>
+            <textarea
+              value={secretInput}
+              onChange={(e) => setSecretInput(e.target.value)}
+              placeholder="[12, 34, 56, …]"
+              spellCheck={false}
+            />
+            <button className="btn btn-ghost btn-sm" onClick={applySecret} disabled={!secretInput.trim()}>
+              Use this key
+            </button>
+            <p className="fineprint">
+              Paste the 64-byte JSON secret key array of a funded devnet wallet. It stays in this browser only.
+            </p>
+          </details>
+          <p className="fineprint">
+            This is an auto-generated devnet burner stored in your browser. It holds no real funds.
+          </p>
+        </div>
+      )}
+
+      <main id="top">
+        <section className="hero">
+          <div className="hero-copy">
+            <div className="hero-badge">
+              <span className="live-dot" /> Pyth-settled · pm-AMM liquidity · Solana devnet
+            </div>
+            <h1>
+              Prediction markets that <span className="grad">settle themselves.</span>
+            </h1>
+            <p className="hero-sub">
+              Trade YES/NO on crypto prices. Every market is resolved on-chain from Pyth at expiry — no committee, no
+              manual settlement, no waiting for a resolver to wake up.
+            </p>
+            <div className="hero-ctas">
+              <a className="btn btn-primary" href="#markets">
+                Trade markets
+              </a>
+              <a className="btn btn-ghost" href="#how">
+                How settlement works
+              </a>
+            </div>
+            <div className="hero-meta">
+              <span>
+                <strong>{openViews.length}</strong> live markets
+              </span>
+              <span>
+                <strong>{totalLiquidity.toFixed(0)}</strong> mUSDC seeded
+              </span>
+              <span>
+                <strong>{resolutions.length}</strong> auto-resolved
+              </span>
+            </div>
+          </div>
+
+          <div className="hero-card">
+            <div className="hero-card-head">
+              <span className="label">Resolution engine</span>
+              <span className="status-pill">
+                <i className="live-dot" /> live
+              </span>
+            </div>
+            <div className="oracle-price">
+              <div>
+                <span className="label">SOL / USD · Pyth</span>
+                <strong>
+                  {prices.SOL ? `$${prices.SOL.price.toFixed(2)}` : "—"}
+                  {prices.SOL && (
+                    <span className="price-delta">±{prices.SOL.conf.toFixed(2)}</span>
+                  )}
+                </strong>
+              </div>
+              <div className="oracle-age">
+                <span className="label">updated</span>
+                <strong>{prices.SOL ? `${Math.max(0, now - prices.SOL.publishTime)}s ago` : "—"}</strong>
+              </div>
+            </div>
+            <div className="engine-steps">
+              <div>
+                <span className="step-num">1</span>
+                <div>
+                  <strong>Expiry hits</strong>
+                  <p>Market closes. Trading stops.</p>
+                </div>
+              </div>
+              <div>
+                <span className="step-num">2</span>
+                <div>
+                  <strong>Pyth price read</strong>
+                  <p>Keeper compares the on-chain feed to the strike.</p>
+                </div>
+              </div>
+              <div>
+                <span className="step-num">3</span>
+                <div>
+                  <strong>resolveMarket()</strong>
+                  <p>Winning side settles. Winners claim 1 USDC per token.</p>
+                </div>
+              </div>
+            </div>
+            <div className="hero-card-foot">
+              <span>Next settlement</span>
+              <strong>
+                {openViews[0] ? `${openViews[0].meta.asset} · ${formatCountdown(openViews[0].meta.endTs, now)}` : "—"}
+              </strong>
+            </div>
+          </div>
+        </section>
+
+        {gasLow && (
+          <div className="banner">
+            <div>
+              <strong>Devnet SOL needed for gas.</strong>
+              <p>
+                The shared mUSDC faucet is out of SOL. Send a little devnet SOL to{" "}
+                <code>{shortAddr(burner.publicKey.toBase58(), 6)}</code> or use the official faucet.
+              </p>
+            </div>
+            <div className="banner-actions">
+              <button className="btn btn-ghost btn-sm" onClick={() => copy(burner.publicKey.toBase58(), "Address")}>
+                Copy address
+              </button>
+              <a className="btn btn-primary btn-sm" href={SOL_FAUCET_URL} target="_blank" rel="noreferrer">
+                Get devnet SOL ↗
+              </a>
+            </div>
+          </div>
+        )}
+
+        <section className="stats">
+          <div>
+            <span className="label">Settlement source</span>
+            <strong>Pyth Network</strong>
+          </div>
+          <div>
+            <span className="label">Liquidity layer</span>
+            <strong>PREDICT pm-AMM</strong>
+          </div>
+          <div>
+            <span className="label">Collateral</span>
+            <strong>mUSDC · 1:1 payout</strong>
+          </div>
+          <div>
+            <span className="label">Chain</span>
+            <strong>Solana devnet</strong>
+          </div>
+        </section>
+
+        <section id="markets" className="section">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Live markets</p>
+              <h2>Crypto price markets, settled by code.</h2>
+            </div>
+            <div className="legend">
+              <span>
+                <i className="legend-dot yes" /> YES
+              </span>
+              <span>
+                <i className="legend-dot no" /> NO
+              </span>
+            </div>
+          </div>
+
+          {liveViews.length === 0 && (
+            <div className="empty">
+              <strong>Markets are being deployed.</strong>
+              <p>The operator wallet is seeding the first batch on devnet. Refresh in a minute.</p>
+            </div>
+          )}
+
+          <div className="market-grid">
+            {openViews.map((view) => (
+              <MarketCard
+                key={view.meta.pda}
+                view={view}
+                now={now}
+                price={prices[view.meta.asset]}
+                onBuy={openTrade}
+              />
+            ))}
+          </div>
+
+          {resolvedViews.length > 0 && (
+            <>
+              <div className="section-sub">
+                <h3>Settled by Pyth</h3>
+                <p>Resolved markets stay claimable until the campaign ends.</p>
+              </div>
+              <div className="market-grid">
+                {resolvedViews.map((view) => (
+                  <MarketCard
+                    key={view.meta.pda}
+                    view={view}
+                    now={now}
+                    price={prices[view.meta.asset]}
+                    onBuy={openTrade}
+                    onClaim={claim}
+                    busy={busy}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+
+        <section id="portfolio" className="section">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Portfolio</p>
+              <h2>Your positions.</h2>
+            </div>
+            <div className="portfolio-balance">
+              <span className="label">mUSDC balance</span>
+              <strong>{usdc.toFixed(2)}</strong>
+              <button className="btn btn-primary btn-sm" onClick={fundUsdc} disabled={busy === "faucet"}>
+                {busy === "faucet" ? "Requesting…" : "Get test USDC"}
+              </button>
+            </div>
+          </div>
+
+          {liveViews.every((v) => v.yesBal === 0 && v.noBal === 0) ? (
+            <div className="empty">
+              <strong>No positions yet.</strong>
+              <p>Buy YES or NO in any live market above, then come back here to claim winnings after settlement.</p>
+            </div>
+          ) : (
+            <div className="positions">
+              {liveViews
+                .filter((v) => v.yesBal > 0 || v.noBal > 0)
+                .map((view) => {
+                  const resolved = view.state?.resolved;
+                  const winner = view.state?.winningSide === 1 ? "YES" : view.state?.winningSide === 2 ? "NO" : null;
+                  const claimable =
+                    resolved && winner === "YES" ? view.yesBal : resolved && winner === "NO" ? view.noBal : 0;
+                  return (
+                    <div className="position-row" key={view.meta.pda}>
+                      <div className="position-market">
+                        <AssetDot asset={view.meta.asset} />
+                        <div>
+                          <strong>
+                            {view.meta.asset} {view.meta.comparator} ${view.meta.strike.toFixed(2)}
+                          </strong>
+                          <span>{fmtDate(view.meta.endTs)}</span>
+                        </div>
+                      </div>
+                      <div className="position-tokens">
+                        <span className="token yes">YES {view.yesBal.toFixed(2)}</span>
+                        <span className="token no">NO {view.noBal.toFixed(2)}</span>
+                      </div>
+                      <div className="position-status">
+                        {!resolved && <span className="muted">{formatCountdown(view.meta.endTs, now)}</span>}
+                        {resolved && <span className={`outcome ${winner === "YES" ? "yes" : "no"}`}>{winner} won</span>}
+                        {claimable > 0 && (
+                          <button className="btn btn-primary btn-sm" onClick={() => claim(view.meta)} disabled={busy === `claim-${view.meta.pda}`}>
+                            {busy === `claim-${view.meta.pda}` ? "Claiming…" : `Claim ${claimable.toFixed(2)} mUSDC`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+        </section>
+
+        <section id="how" className="section how">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Resolution</p>
+              <h2>No resolution committee. A price feed and a keeper.</h2>
+            </div>
+          </div>
+          <div className="how-grid">
+            <div className="how-card">
+              <span className="how-icon">◈</span>
+              <h3>Markets encode the question</h3>
+              <p>
+                Each market names an asset, a strike and an expiry — e.g. <code>SOL ≥ $62.00 · Dec 8, 21:00 UTC</code>.
+                The creator seeds pm-AMM liquidity, so trading works from block one.
+              </p>
+            </div>
+            <div className="how-card">
+              <span className="how-icon">⏱</span>
+              <h3>At expiry, Pyth is the referee</h3>
+              <p>
+                An open-source keeper reads the Pyth SOL/USD, BTC/USD or ETH/USD account on Solana. It compares the
+                price to the strike and submits <code>resolveMarket</code> with the winning side.
+              </p>
+            </div>
+            <div className="how-card">
+              <span className="how-icon">◎</span>
+              <h3>Winners redeem 1:1</h3>
+              <p>
+                Winning tokens redeem for 1 mUSDC each. The losing side expires worthless. No claim window games, no
+                operator discretion — the outcome is a function of the feed.
+              </p>
+            </div>
+          </div>
+
+          {resolutions.length > 0 && (
+            <div className="resolution-log">
+              <div className="resolution-log-head">
+                <h3>Recent settlements</h3>
+                <span className="status-pill">
+                  <i className="live-dot" /> automated
+                </span>
+              </div>
+              {resolutions.slice(0, 6).map((r) => (
+                <a className="resolution-row" key={r.signature} href={explorerTx(r.signature)} target="_blank" rel="noreferrer">
+                  <span className={`outcome ${r.side === "YES" ? "yes" : "no"}`}>{r.side}</span>
+                  <span className="resolution-question">
+                    {r.asset} ≥ ${r.strike.toFixed(2)}
+                  </span>
+                  <span className="resolution-price">${r.price.toFixed(2)} at expiry</span>
+                  <span className="resolution-time">{new Date(r.resolvedAt * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</span>
+                  <span className="resolution-link">tx ↗</span>
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      <footer className="footer">
+        <div>
+          <span className="brand small">
+            <span className="brand-mark">
+              <span />
+            </span>
+            Auto<span className="brand-accent">Resolve</span>
+          </span>
+          <p>Prediction markets that settle themselves. Built for the Solana Perps & Prediction Markets hackathon.</p>
+        </div>
+        <div className="footer-links">
+          <a href="https://predict-pm-amm.dev" target="_blank" rel="noreferrer">
+            pm-AMM docs ↗
+          </a>
+          <a href="https://pyth.network" target="_blank" rel="noreferrer">
+            Pyth ↗
+          </a>
+          <a href="https://github.com/sparkfun-labs/pm-amm" target="_blank" rel="noreferrer">
+            pm-AMM source ↗
+          </a>
+        </div>
+        <p className="footer-fine">
+          Devnet only. mUSDC is a mock token with no value. Resolution is automated by a keeper; the pm-AMM program is
+          an experimental, trust-based implementation by PREDICT. AutoResolve is a hackathon prototype, not an audited
+          production protocol.
+        </p>
+      </footer>
+
+      {selected && selectedView && (
+        <TradeDrawer
+          view={selectedView}
+          side={selected.side}
+          amount={amount}
+          setAmount={setAmount}
+          quote={quote}
+          usdc={usdc}
+          busy={busy === "trade"}
+          onClose={() => setSelected(null)}
+          onSubmit={submitTrade}
+          now={now}
+          price={prices[selectedView.meta.asset]}
+          onSide={(side) => setSelected({ pda: selected.pda, side })}
+        />
+      )}
+
+      {toast && (
+        <div className={`toast ${toast.kind}`} role="status">
+          <div className="toast-mark">{toast.kind === "ok" ? "✓" : toast.kind === "err" ? "!" : "i"}</div>
+          <div className="toast-copy">
+            <strong>{toast.title}</strong>
+            {toast.body && <p>{toast.body}</p>}
+            {toast.sig && (
+              <a href={explorerTx(toast.sig)} target="_blank" rel="noreferrer">
+                View transaction ↗
+              </a>
+            )}
+          </div>
+          <button className="icon-btn" onClick={() => setToast(null)} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AssetDot({ asset }: { asset: AssetSymbol }) {
+  const color = ASSETS[asset].accent;
+  return <span className="asset-dot" style={{ background: color, boxShadow: `0 0 14px ${color}66` }} />;
+}
+
+function MarketCard({
+  view,
+  now,
+  price,
+  onBuy,
+  onClaim,
+  busy,
+}: {
+  view: MarketView;
+  now: number;
+  price: PythPrice | null;
+  onBuy: (meta: MarketMeta, side: "YES" | "NO") => void;
+  onClaim?: (meta: MarketMeta) => void;
+  busy?: string | null;
+}) {
+  const { meta, state } = view;
+  const resolved = state?.resolved ?? false;
+  const winner = state?.winningSide === 1 ? "YES" : state?.winningSide === 2 ? "NO" : null;
+  const prob = state?.price ?? 0.5;
+  const ended = meta.endTs <= now;
+  const claimable =
+    resolved && winner === "YES" ? view.yesBal : resolved && winner === "NO" ? view.noBal : 0;
+
+  return (
+    <article className={`market-card ${resolved ? "is-resolved" : ""}`}>
+      <div className="market-top">
+        <div className="market-id">
+          <AssetDot asset={meta.asset} />
+          <span className="asset-symbol">{meta.asset}</span>
+          <span className="market-type">price market</span>
+        </div>
+        {resolved ? (
+          <span className={`tag ${winner === "YES" ? "tag-yes" : "tag-no"}`}>{winner} settled</span>
+        ) : ended ? (
+          <span className="tag tag-pending">settling…</span>
+        ) : (
+          <span className="tag tag-live">
+            <i className="live-dot" /> live
+          </span>
+        )}
+      </div>
+
+      <h3 className="market-question">
+        {meta.asset} {meta.comparator} ${meta.strike.toFixed(2)}
+      </h3>
+      <p className="market-expiry">
+        {resolved ? `Settled ${fmtDate(meta.endTs)}` : `Expires ${fmtDate(meta.endTs)} · ${formatCountdown(meta.endTs, now)} left`}
+      </p>
+
+      <div className="prob">
+        <div className="prob-head">
+          <span>
+            <strong>{resolved ? (winner === "YES" ? "100" : "0") : (prob * 100).toFixed(1)}%</strong> YES
+          </span>
+          <span className="prob-price">
+            {resolved ? "settled" : `${(prob * 100).toFixed(1)}¢`}
+            {price && !resolved && <span className="oracle-ref"> · Pyth ${price.price.toFixed(2)}</span>}
+          </span>
+        </div>
+        <div className="prob-bar">
+          <span className="prob-fill" style={{ width: `${Math.max(2, Math.min(100, prob * 100))}%` }} />
+        </div>
+      </div>
+
+      <div className="market-meta">
+        <div>
+          <span className="label">Seed liquidity</span>
+          <strong>{meta.seed.toFixed(0)} mUSDC</strong>
+        </div>
+        <div>
+          <span className="label">Payout</span>
+          <strong>1 token = 1 mUSDC</strong>
+        </div>
+        <div>
+          <span className="label">Fee</span>
+          <strong>2% on buys</strong>
+        </div>
+      </div>
+
+      {resolved ? (
+        <div className="market-actions">
+          {claimable > 0 ? (
+            <button className="btn btn-primary" onClick={() => onClaim?.(meta)} disabled={busy === `claim-${meta.pda}`}>
+              {busy === `claim-${meta.pda}` ? "Claiming…" : `Claim ${claimable.toFixed(2)} mUSDC`}
+            </button>
+          ) : (
+            <button className="btn btn-ghost" disabled>
+              {winner} won · no position
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="market-actions">
+          <button className="btn btn-yes" onClick={() => onBuy(meta, "YES")} disabled={ended}>
+            Buy YES
+          </button>
+          <button className="btn btn-no" onClick={() => onBuy(meta, "NO")} disabled={ended}>
+            Buy NO
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function TradeDrawer({
+  view,
+  side,
+  amount,
+  setAmount,
+  quote,
+  usdc,
+  busy,
+  onClose,
+  onSubmit,
+  onSide,
+  now,
+  price,
+}: {
+  view: MarketView;
+  side: "YES" | "NO";
+  amount: string;
+  setAmount: (v: string) => void;
+  quote: ReturnType<typeof quoteBuy> | null;
+  usdc: number;
+  busy: boolean;
+  onClose: () => void;
+  onSubmit: () => void;
+  onSide: (side: "YES" | "NO") => void;
+  now: number;
+  price: PythPrice | null;
+}) {
+  const { meta, state } = view;
+  const prob = state?.price ?? 0.5;
+  const parsed = Number.parseFloat(amount);
+  const valid = Number.isFinite(parsed) && parsed > 0 && parsed <= usdc + 0.000001;
+
+  return (
+    <div className="drawer-backdrop" onClick={onClose}>
+      <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="drawer-head">
+          <div>
+            <span className="eyebrow">Trade</span>
+            <h3>
+              {meta.asset} {meta.comparator} ${meta.strike.toFixed(2)}
+            </h3>
+            <p>
+              Expires in {formatCountdown(meta.endTs, now)} · Pyth {price ? `$${price.price.toFixed(2)}` : "—"}
+            </p>
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
+
+        <div className="side-tabs">
+          <button className={`side-tab yes ${side === "YES" ? "active" : ""}`} onClick={() => onSide("YES")}>
+            <span>YES</span>
+            <strong>{(prob * 100).toFixed(1)}¢</strong>
+          </button>
+          <button className={`side-tab no ${side === "NO" ? "active" : ""}`} onClick={() => onSide("NO")}>
+            <span>NO</span>
+            <strong>{((1 - prob) * 100).toFixed(1)}¢</strong>
+          </button>
+        </div>
+
+        <label className="amount-label">
+          <span>Amount</span>
+          <span className="amount-balance">
+            Balance {usdc.toFixed(2)} mUSDC
+            <button
+              type="button"
+              className="max-btn"
+              onClick={() => setAmount(Math.max(0, usdc).toFixed(2))}
+            >
+              MAX
+            </button>
+          </span>
+        </label>
+        <div className="amount-input">
+          <input
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+            placeholder="0.00"
+          />
+          <span>mUSDC</span>
+        </div>
+        <div className="quick-amounts">
+          {[5, 10, 25, 50].map((v) => (
+            <button key={v} type="button" onClick={() => setAmount(String(v))} className={amount === String(v) ? "active" : ""}>
+              {v}
+            </button>
+          ))}
+        </div>
+
+        <div className="quote-box">
+          <div>
+            <span>You receive (est.)</span>
+            <strong>
+              {quote ? `${quote.outputUi.toFixed(2)} ${side}` : "—"}
+            </strong>
+          </div>
+          <div>
+            <span>Minimum received</span>
+            <strong>{quote ? `${(quote.minOutRaw / 1e6).toFixed(2)} ${side}` : "—"}</strong>
+          </div>
+          <div>
+            <span>Fee</span>
+            <strong>{quote ? `${(quote.feeRaw / 1e6).toFixed(2)} mUSDC (2%)` : "2%"}</strong>
+          </div>
+          <div>
+            <span>Slippage</span>
+            <strong>1%</strong>
+          </div>
+        </div>
+
+        <button className={`btn btn-trade ${side === "YES" ? "btn-yes" : "btn-no"}`} disabled={!valid || !quote || busy} onClick={onSubmit}>
+          {busy
+            ? "Confirming…"
+            : `Buy ${side} for ${Number.isFinite(parsed) ? parsed.toFixed(2) : "0.00"} mUSDC`}
+        </button>
+        <p className="fineprint">
+          Trades are executed against the PREDICT pm-AMM on Solana devnet. If the price moves beyond 1%, the trade
+          reverts instead of filling at a worse price.
+        </p>
+      </aside>
+    </div>
+  );
+}
