@@ -4,3 +4,6 @@ builder.json
 devnet-wallet.json
 *.log
 .DS_Store
+faucetjs/
+faucet.html
+chunks*.txt
