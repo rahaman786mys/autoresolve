@@ -48,7 +48,7 @@ Everything in this repo was written during the hackathon:
 - **Settlement keeper** (`keeper/resolve.cjs`): reads `public/markets.json`, checks expiry, reads the Pyth price account, resolves the market on-chain, appends the settlement record.
 - **Settlement receipts**: every resolved market exposes a JSON receipt (winning side, Pyth price, confidence, publish time, resolver tx) and a one-click **Verify on-chain** check that re-reads the market account and confirms the outcome matches.
 - **Market creator** (`keeper/create-markets.cjs`): idempotent seeding of the market series from the operator wallet.
-- **GitHub Actions**: Pages deployment, a **continuous 30-second settlement keeper** with a stale-price guard, a settlement verifier (`npm run verify`), and a daily market-series creator. The keeper commits `public/resolutions.json`, so the site’s settlement log is the on-chain history.
+- **GitHub Actions**: Pages deployment, a **continuous 30-second settlement keeper** with a stale-price guard, a settlement verifier (`npm run verify`), and a daily market-series creator. The keeper commits `public/resolutions.json`, mirroring every settlement tx for the app.
 - **Pyth decoder** (`src/lib/pyth.ts`): reads the on-chain `PriceUpdateV2` account directly (no API key, no off-chain oracle dependency).
 
 ### Why pm-AMM
@@ -86,11 +86,13 @@ The keeper derives the Pyth push-oracle price-feed PDA from the feed ID and read
 
 ## Live automation
 
-**21 markets created, 13 live, 750 mUSDC seeded, 8 auto-settled by Pyth (5 NO, 3 YES).** On-chain traction at the last stats refresh: **4 external wallets** (operator and demo pool excluded), **4 swaps**, **20 mUSDC volume**, **0.40 mUSDC estimated pm-AMM fees**, **8/8 settlements verified**, median settle lag **429 s** (CI cron is best-effort; the receipt shows the exact Pyth publish time). Every settlement was resolved by the GitHub Actions keeper and re-checked against devnet by `npm run verify`:
+**29 markets created, 16 live, 890 mUSDC seeded, 13 auto-settled by Pyth (9 NO, 4 YES).** On-chain traction at the last stats refresh: **6 unique non-operator wallets** (operator and demo pool excluded; includes app QA wallets), **6 swaps**, **30 mUSDC volume**, **0.60 mUSDC estimated pm-AMM fees**; every settlement is re-checked by `npm run verify`. The continuous keeper settled the latest BTC and SOL 15-minute markets **22–34 s after expiry**; ETH took 4.5 minutes because the devnet ETH feed itself updated slowly, and the keeper refuses a pre-expiry print. Every settlement was produced by the operator keeper (local during bring-up, GitHub Actions afterward):
 
 | Market | Outcome | Pyth at settlement | Resolver tx |
 | --- | --- | --- | --- |
-| `ETH >= $1417.73` | YES | $1429.33 | [`5XjrzvESBN…`](https://explorer.solana.com/tx/5XjrzvESBND2KB2arVUk1QXLKLs1hsirAHUbsQYRKnow294dM8TRyNFeYnAD1N9M5RtRAcHKHgQdahrAhfEYHMmv?cluster=devnet) |
+| `ETH >= $1457.96` | NO | $1454.48 | [`4RhNhir65K…`](https://explorer.solana.com/tx/4RhNhir65KWqz9B9gvJiSoNbKMf7BLFR39idiK6HJywZhX6rkPgPPrvgB3UdUpQ4JjCNopYcqRLHk67zAimncayd?cluster=devnet) |
+| `BTC >= $47048.29` | NO | $46961.84 | [`2HJhcStEqo…`](https://explorer.solana.com/tx/2HJhcStEqo7x9U6oFoDimq6FrEdKod4VHMHTTTG6cUV1b769kXj4VYVgP4o5zvF88fGFEmoigZpQ9L8R3jNUpAYH?cluster=devnet) |
+| `SOL >= $61.62` | YES | $61.6594 | [`52U8PKQF68…`](https://explorer.solana.com/tx/52U8PKQF68FEmbKiDjovxwcQRJ43nwkL3Ysh7WURhfVNtjxERRBy7aximZzpwAvW5w2a4YweTe17ibjT2vSfnGvT?cluster=devnet) |
 | `BTC >= $45903.25` | YES | $46174.04 | [`28YMGV6cZH…`](https://explorer.solana.com/tx/28YMGV6cZH1vW8Estv4DAtJJfmE1TinTNaXrrNxBiir8hzA9TRnTR84gz6mL6iNpN5BvSvy2w2Y1LeMgomhr6xx2?cluster=devnet) |
 | `SOL >= $60.32` | YES | $60.67 | [`4V8hbPVG9i…`](https://explorer.solana.com/tx/4V8hbPVG9iuGjvT5nymBx5in1WWzkHDezJpF5qfJKn837aaYRxgZ5RqJQmVbnkYKa3T8gJjME61xR7u2grM4EXZT?cluster=devnet) |
 | `SOL >= $61.92` | NO | $61.1977 | [`2Y2EVcf882…`](https://explorer.solana.com/tx/2Y2EVcf882BU8xQ72Um6ARsJMfwKDwqyk9jW3neXvRvBFk6xEsNSz5TdjmaHwXEiwBzx8JcNiu8J7mC71u3Cuek2?cluster=devnet) |

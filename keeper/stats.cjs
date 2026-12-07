@@ -91,10 +91,18 @@ function signersOf(tx) {
   }
 
   const resolutions = JSON.parse(fs.readFileSync(RESOLUTIONS_FILE, "utf8"));
-  const lags = resolutions
+  const timed = resolutions
     .filter((r) => r.resolvedAt && r.endTs)
-    .map((r) => r.resolvedAt - r.endTs)
-    .sort((a, b) => a - b);
+    .map((r) => ({
+      resolveLag: r.resolvedAt - r.endTs,
+      publishLag: r.publishTime != null ? r.publishTime - r.endTs : null,
+    }));
+  const median = (values) => {
+    if (!values.length) return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)];
+  };
+  const recent = timed.slice(0, 5);
   const top = Array.from(wallets.values())
     .sort((a, b) => b.volumeUsdc - a.volumeUsdc)
     .slice(0, 10)
@@ -111,13 +119,16 @@ function signersOf(tx) {
     feesUsdc: Number(((volume * 0.02) / 1e6).toFixed(6)),
     feeNote: "2% of the USDC leg, estimated from token deltas",
     settlements: resolutions.length,
-    medianSettleLagSecs: lags.length ? lags[Math.floor(lags.length / 2)] : null,
+    medianSettleLagSecs: median(timed.map((x) => x.resolveLag)),
+    medianPublishLagSecs: median(timed.map((x) => x.publishLag).filter((x) => x != null)),
+    recentMedianSettleLagSecs: median(recent.map((x) => x.resolveLag)),
+    recentMedianPublishLagSecs: median(recent.map((x) => x.publishLag).filter((x) => x != null)),
     topWallets: top,
     exclusion: "operator and public demo-burner pool addresses excluded",
   };
   fs.writeFileSync(path.resolve(__dirname, "..", "public", "stats.json"), JSON.stringify(out, null, 2) + "\n");
   console.log(
-    `stats: ${out.markets} markets, ${out.swaps} swaps, ${out.externalWallets} external wallets, ${out.volumeUsdc} mUSDC volume, ${out.feesUsdc} est. fees`,
+    `stats: ${out.markets} markets, ${out.swaps} swaps, ${out.externalWallets} non-operator wallets, ${out.volumeUsdc} mUSDC volume, ${out.feesUsdc} est. fees`,
   );
 })().catch((err) => {
   console.error(err);

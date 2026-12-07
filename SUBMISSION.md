@@ -52,14 +52,14 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 
 ## Traction (devnet)
 
-- 21 markets created; 13 live at the time of writing.
-- 750 mUSDC seeded across the series.
-- Real trades executed through the app (builder YES/NO positions, claims).
-- 8 markets auto-settled by Pyth (5 NO, 3 YES), all 8/8 verified:
-  - `SOL ≥ $61.68` → NO, Pyth $61.31 ([tx](https://explorer.solana.com/tx/58ycRAogroLJ3cjnS2VvExXbU99gTq53VKVe4aNTqh74UpBaQSBcQM4wi79kJeBqJ8ZuDtCiNknrvdVXLL8q22r4?cluster=devnet))
-  - `SOL ≥ $61.27` → NO, Pyth $61.05 ([tx](https://explorer.solana.com/tx/28vQWoQ34fMmMmkkZPPeczyi375hvzrKNpApB2pP9zNULBmLr8Dwo5tA7qgjP8CtvYaGvjXgQ3uUDzvQm8Psa8wE?cluster=devnet))
-  - `SOL ≥ $62.29` → NO, Pyth $61.02 ([tx](https://explorer.solana.com/tx/2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n?cluster=devnet)) — resolved by the **GitHub Actions keeper**, not a local script.
-  - `SOL ≥ $61.31` → NO, Pyth $61.05; `SOL ≥ $61.92` → NO, Pyth $61.20. All five pass `npm run verify` against devnet in CI.
+- 29 markets created; 16 live at the time of writing.
+- 890 mUSDC seeded across the series.
+- Real trades executed through the app: 6 unique non-operator wallets, 6 swaps, 30 mUSDC volume, 0.60 mUSDC estimated pm-AMM fees (operator and demo pool excluded).
+- 13 markets auto-settled by Pyth (9 NO, 4 YES), all re-checked by `npm run verify`:
+  - `ETH ≥ $1457.96` → NO, Pyth $1454.48 ([tx](https://explorer.solana.com/tx/4RhNhir65KWqz9B9gvJiSoNbKMf7BLFR39idiK6HJywZhX6rkPgPPrvgB3UdUpQ4JjCNopYcqRLHk67zAimncayd?cluster=devnet)) — the ETH feed published 268 s late; the keeper waited instead of using a pre-expiry print.
+  - `BTC ≥ $47048.29` → NO, Pyth $46961.84 ([tx](https://explorer.solana.com/tx/2HJhcStEqo7x9U6oFoDimq6FrEdKod4VHMHTTTG6cUV1b769kXj4VYVgP4o5zvF88fGFEmoigZpQ9L8R3jNUpAYH?cluster=devnet)) — settled 34 s after expiry.
+  - `SOL ≥ $61.62` → YES, Pyth $61.6594 ([tx](https://explorer.solana.com/tx/52U8PKQF68FEmbKiDjovxwcQRJ43nwkL3Ysh7WURhfVNtjxERRBy7aximZzpwAvW5w2a4YweTe17ibjT2vSfnGvT?cluster=devnet)) — settled 22 s after expiry.
+  - The full log, including the earlier SOL series (5 NO, 2 YES) and the ETH/BTC/SOL 1-hour settlements, is in `public/resolutions.json`.
 - A winning NO position claimed 10.97 mUSDC on-chain ([tx](https://explorer.solana.com/tx/43MM7jeepGNkrewiwoKUqEG23e8GTLCKnRr3PYqP4w2x5mHf3ifaiuCNJMNK2PgzTYhg44c38jzpFn5iiydn9NP8?cluster=devnet)).
 
 ## Demo script (video)

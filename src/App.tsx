@@ -780,12 +780,13 @@ export default function App() {
           </div>
           <div>
             <span>Resolver txs</span>
-            <strong>{loaded ? `${resolutions.length}/${resolutions.length} verified` : "—"}</strong>
+            <strong>{loaded ? resolutions.length : "—"}</strong>
+            <em>settled on-chain · CI verified</em>
           </div>
           <div>
-            <span>External wallets</span>
+            <span>Unique wallets</span>
             <strong>{stats ? stats.externalWallets : "—"}</strong>
-            <em>{stats ? `${stats.swaps} swaps` : "on-chain"}</em>
+            <em>{stats ? `${stats.swaps} swaps · non-operator` : "on-chain"}</em>
           </div>
           <div>
             <span>mUSDC volume</span>
@@ -799,7 +800,7 @@ export default function App() {
             <div>
               <strong>Devnet SOL needed for gas.</strong>
               <p>
-                The shared mUSDC faucet is out of SOL. Send a little devnet SOL to{" "}
+                Send a little devnet SOL to{" "}
                 <code>{shortAddr(burner.publicKey.toBase58(), 6)}</code> or use the official faucet.
               </p>
             </div>

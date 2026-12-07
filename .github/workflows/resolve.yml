@@ -29,6 +29,38 @@ jobs:
           cache: npm
       - run: npm ci
 
+      - name: Refill the demo gas pool
+        env:
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+        run: node keeper/refill-burners.cjs || echo "refill failed; continuing"
+
+      - name: Roll the market series if due
+        env:
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+        run: node keeper/ensure-series.cjs || echo "series roll failed; continuing"
+
+      - name: Commit new market series
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet public/markets.json public/series.json; then
+            echo "series unchanged"
+            exit 0
+          fi
+          git config user.name "autoresolve-keeper"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/markets.json public/series.json
+          git commit -m "chore: new market series"
+          for i in 1 2 3; do
+            if git pull --rebase --autostash && git push; then
+              gh workflow run pages.yml --repo "${{ github.repository }}" || true
+              break
+            fi
+            sleep 2
+          done
+
       - name: Continuous keeper (30s poll)
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}

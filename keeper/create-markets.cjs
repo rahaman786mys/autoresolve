@@ -11,6 +11,7 @@ const { getAssociatedTokenAddressSync } = require("@solana/spl-token");
 const {
   RPC,
   USDC_MINT,
+  ROOT,
   loadBuilder,
   getClient,
   readJson,
@@ -19,6 +20,7 @@ const {
   ensureUsdc,
   MARKETS_FILE,
 } = require("./common.cjs");
+const path = require("node:path");
 
 const { fairYes, strikeAt, seedBps } = require("./pricing.cjs");
 
@@ -128,6 +130,11 @@ async function main() {
     for (const m of [...stored, ...created]) byName.set(m.name, m);
     const merged = Array.from(byName.values()).sort((a, b) => a.endTs - b.endTs);
     writeJson(MARKETS_FILE, merged);
+    writeJson(path.join(ROOT, "public", "series.json"), {
+      lastCreatedAt: Math.floor(Date.now() / 1000),
+      at: new Date().toISOString(),
+      markets: merged.length,
+    });
     console.log(`wrote ${merged.length} markets to ${MARKETS_FILE}`);
   } else {
     console.log("nothing new to write");

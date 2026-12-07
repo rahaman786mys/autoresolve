@@ -45,9 +45,10 @@ All of it. The repo was created during the hackathon and contains the full app, 
 
 ## Traction
 
-- 21 markets created (13 live), 750 mUSDC seeded; 8 settlements; 4 external wallets; 20 mUSDC volume; 0.40 mUSDC estimated fees (operator/demo excluded).
+- 29 markets created (16 live), 890 mUSDC seeded; 13 settlements (9 NO, 4 YES); 6 unique non-operator wallets; 6 swaps; 30 mUSDC volume; 0.60 mUSDC estimated fees (operator/demo excluded).
 - Real YES/NO trades through the app.
-- 10 markets already auto-settled by Pyth (7 NO, 3 YES), including ETH and BTC; a winning NO position claimed on-chain.
+- The latest BTC and SOL 15-minute markets settled 22–34 s after expiry; ETH waited 268 s for a post-expiry feed update instead of using a pre-expiry print.
+- A winning NO position claimed 10.97 mUSDC on-chain.
 - Settlement txs are in `public/resolutions.json` and linked in the app.
 
 ## Judge test path
