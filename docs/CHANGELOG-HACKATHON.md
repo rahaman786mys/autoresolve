@@ -13,4 +13,4 @@ Every line was built or verified during the event.
 - Added settlement receipts with an Audit settlement checklist, claim history, and a public operator payout table.
 - Added the balanced lognormal market series (15m Up/Down, 1h/24h/72h targets, both ≥ and ≤).
 - Added CI: Pages deploy, continuous self-chaining settlement keeper (30s poll), settlement verify, keeper tests, rolling market creation, burner refill.
-- Recorded a 38s demo and attached it as a GitHub Release asset and `public/demo.mp4`.
+- Recorded a 37s demo and attached it as a GitHub Release asset and `public/demo.mp4`.

@@ -9,7 +9,7 @@ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026). CI and
 - **App (devnet):** https://rahaman786mys.github.io/autoresolve/
 - **Repo:** https://github.com/rahaman786mys/autoresolve
 - **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json
-- **Demo video:** [36-second product tour](https://github.com/rahaman786mys/autoresolve/releases/download/demo-2026-12-07/demo.mp4) · [inline on the app](https://rahaman786mys.github.io/autoresolve/demo.mp4)
+- **Demo video:** [37-second product tour](https://github.com/rahaman786mys/autoresolve/releases/download/demo-2026-12-07/demo.mp4) · [inline on the app](https://rahaman786mys.github.io/autoresolve/demo.mp4)
 - **Settlements verified against chain:** every receipt is re-checked by `npm run verify` in CI
 - **Program:** pm-AMM `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (devnet)
 - **Settlement source:** Pyth SOL/USD, BTC/USD, ETH/USD price accounts on Solana
