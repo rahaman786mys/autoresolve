@@ -1,5 +1,18 @@
 [
   {
+    "pda": "F5STmFnBTcUUHo3MrcATPrysbm2W98DqbcD5P9o4bbyi",
+    "asset": "BTC",
+    "strike": 46743.89,
+    "comparator": ">=",
+    "endTs": 1796681245,
+    "side": "YES",
+    "price": 47753.5537,
+    "conf": 11.4503,
+    "publishTime": 1796681250,
+    "resolvedAt": 1796681267,
+    "signature": "ADevcqYMfQnLQuChA4SHLgg9GeCfvMND2XFivCaXNigxaQ24YsSGGBUACbcsL4mhzujoSzZFeYA4wKDgx92L1jv"
+  },
+  {
     "pda": "2XENbbK5LoAQhrJYCKoFXhZ1hDCWdDr6KmUPJxzpWBDx",
     "asset": "BTC",
     "strike": 46897.72,
