@@ -86,13 +86,12 @@ The keeper derives the Pyth push-oracle price-feed PDA from the feed ID and read
 
 ## Live automation
 
-**29 markets created, 16 live, 890 mUSDC seeded, 13 auto-settled by Pyth (9 NO, 4 YES).** On-chain traction at the last stats refresh: **6 unique non-operator wallets** (operator and demo pool excluded; includes app QA wallets), **6 swaps**, **30 mUSDC volume**, **0.60 mUSDC estimated pm-AMM fees**; every settlement is re-checked by `npm run verify`. The continuous keeper settled the latest BTC and SOL 15-minute markets **22–34 s after expiry**; ETH took 4.5 minutes because the devnet ETH feed itself updated slowly, and the keeper refuses a pre-expiry print. Every settlement was produced by the operator keeper (local during bring-up, GitHub Actions afterward):
+**29 markets created, 14 live at the time of writing, 890 mUSDC seeded, 15 auto-settled by Pyth (11 NO, 4 YES).** On-chain traction at the last stats refresh: **6 unique non-operator wallets** (operator and demo pool excluded; includes app QA wallets), **6 swaps**, **30 mUSDC volume**, **0.60 mUSDC estimated pm-AMM fees**; every settlement is re-checked by `npm run verify`. The continuous keeper settled the latest BTC and SOL 15-minute and 1-hour markets **18–34 s after expiry** (recent median: **22 s Pyth print, 35 s resolver tx**); ETH waited 268 s for a late devnet feed update, and the keeper refuses a pre-expiry print. Every settlement was produced by the operator keeper (local during bring-up, GitHub Actions afterward):
 
 | Market | Outcome | Pyth at settlement | Resolver tx |
 | --- | --- | --- | --- |
-| `ETH >= $1457.96` | NO | $1454.48 | [`4RhNhir65K…`](https://explorer.solana.com/tx/4RhNhir65KWqz9B9gvJiSoNbKMf7BLFR39idiK6HJywZhX6rkPgPPrvgB3UdUpQ4JjCNopYcqRLHk67zAimncayd?cluster=devnet) |
-| `BTC >= $47048.29` | NO | $46961.84 | [`2HJhcStEqo…`](https://explorer.solana.com/tx/2HJhcStEqo7x9U6oFoDimq6FrEdKod4VHMHTTTG6cUV1b769kXj4VYVgP4o5zvF88fGFEmoigZpQ9L8R3jNUpAYH?cluster=devnet) |
-| `SOL >= $61.62` | YES | $61.6594 | [`52U8PKQF68…`](https://explorer.solana.com/tx/52U8PKQF68FEmbKiDjovxwcQRJ43nwkL3Ysh7WURhfVNtjxERRBy7aximZzpwAvW5w2a4YweTe17ibjT2vSfnGvT?cluster=devnet) |
+| `BTC <= $46897.72` | NO | $46957.78 | [`gxQdVy6wRP…`](https://explorer.solana.com/tx/gxQdVy6wRPWpGLsd14Z1NQXd6H2rKkEkY8VJAhYAENP9VE9ppc4PXprWdX8kthPXabXFPhCtHzNcCLyUhs7znav?cluster=devnet) |
+| `SOL >= $61.91` | NO | $61.4924 | [`5WFMiBNkdt…`](https://explorer.solana.com/tx/5WFMiBNkdtb6ceidAcQRgWWM2tCRPFwwdaUErVv5rVHMWxx2X1hFyrsqQasPYqn63LA4ZV5f57XRmEm76WAgJtiM?cluster=devnet) |
 | `BTC >= $45903.25` | YES | $46174.04 | [`28YMGV6cZH…`](https://explorer.solana.com/tx/28YMGV6cZH1vW8Estv4DAtJJfmE1TinTNaXrrNxBiir8hzA9TRnTR84gz6mL6iNpN5BvSvy2w2Y1LeMgomhr6xx2?cluster=devnet) |
 | `SOL >= $60.32` | YES | $60.67 | [`4V8hbPVG9i…`](https://explorer.solana.com/tx/4V8hbPVG9iuGjvT5nymBx5in1WWzkHDezJpF5qfJKn837aaYRxgZ5RqJQmVbnkYKa3T8gJjME61xR7u2grM4EXZT?cluster=devnet) |
 | `SOL >= $61.92` | NO | $61.1977 | [`2Y2EVcf882…`](https://explorer.solana.com/tx/2Y2EVcf882BU8xQ72Um6ARsJMfwKDwqyk9jW3neXvRvBFk6xEsNSz5TdjmaHwXEiwBzx8JcNiu8J7mC71u3Cuek2?cluster=devnet) |

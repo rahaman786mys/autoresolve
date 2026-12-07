@@ -5,8 +5,8 @@ Every line was built or verified during the event.
 - Built the React/Vite market app: live cards, probability sparklines, trade drawer, portfolio, claims, receipts, hedge calculator.
 - Wired PREDICT pm-AMM: market creation, liquidity seeding, swaps, resolution and claims on devnet.
 - Added the Pyth `PriceUpdateV2` decoder (on-chain, no API key) and a GitHub Actions keeper.
-- Created and maintained a rolling market series; 29 markets (16 live at the time of writing), 890 mUSDC seeded.
-- Resolved 13 markets from Pyth (9 NO, 4 YES); every settlement passes `npm run verify` against devnet (market resolved, winner, on-chain terms, rule recompute, tx success, tx after expiry, Pyth print at/after expiry).
+- Created and maintained a rolling market series; 29 markets (14 live at the time of writing), 890 mUSDC seeded.
+- Resolved 15 markets from Pyth (11 NO, 4 YES); every settlement passes `npm run verify` against devnet (market resolved, winner, on-chain terms, rule recompute, tx success, tx after expiry, Pyth print at/after expiry).
 - Added an on-chain stale-price guard, on-chain term re-derivation before settling, and unit tests for the side rule, freshness and name parsing.
 - Added exact swap quotes by simulating against the live pm-AMM account (1% minOut), with a labeled fallback.
 - Added per-browser unique burner wallets funded from a public devnet gas pool, plus a daily refill workflow.

@@ -52,14 +52,14 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 
 ## Traction (devnet)
 
-- 29 markets created; 16 live at the time of writing.
+- 29 markets created; 14 live at the time of writing.
 - 890 mUSDC seeded across the series.
 - Real trades executed through the app: 6 unique non-operator wallets, 6 swaps, 30 mUSDC volume, 0.60 mUSDC estimated pm-AMM fees (operator and demo pool excluded).
-- 13 markets auto-settled by Pyth (9 NO, 4 YES), all re-checked by `npm run verify`:
+- 15 markets auto-settled by Pyth (11 NO, 4 YES), all re-checked by `npm run verify`; recent median latency: **22 s Pyth print, 35 s resolver tx**:
+  - `BTC ≤ $46897.72` → NO, Pyth $46957.78 ([tx](https://explorer.solana.com/tx/gxQdVy6wRPWpGLsd14Z1NQXd6H2rKkEkY8VJAhYAENP9VE9ppc4PXprWdX8kthPXabXFPhCtHzNcCLyUhs7znav?cluster=devnet)) — settled 18 s after expiry.
+  - `SOL ≥ $61.91` → NO, Pyth $61.4924 ([tx](https://explorer.solana.com/tx/5WFMiBNkdtb6ceidAcQRgWWM2tCRPFwwdaUErVv5rVHMWxx2X1hFyrsqQasPYqn63LA4ZV5f57XRmEm76WAgJtiM?cluster=devnet)) — settled 20 s after expiry.
   - `ETH ≥ $1457.96` → NO, Pyth $1454.48 ([tx](https://explorer.solana.com/tx/4RhNhir65KWqz9B9gvJiSoNbKMf7BLFR39idiK6HJywZhX6rkPgPPrvgB3UdUpQ4JjCNopYcqRLHk67zAimncayd?cluster=devnet)) — the ETH feed published 268 s late; the keeper waited instead of using a pre-expiry print.
-  - `BTC ≥ $47048.29` → NO, Pyth $46961.84 ([tx](https://explorer.solana.com/tx/2HJhcStEqo7x9U6oFoDimq6FrEdKod4VHMHTTTG6cUV1b769kXj4VYVgP4o5zvF88fGFEmoigZpQ9L8R3jNUpAYH?cluster=devnet)) — settled 34 s after expiry.
-  - `SOL ≥ $61.62` → YES, Pyth $61.6594 ([tx](https://explorer.solana.com/tx/52U8PKQF68FEmbKiDjovxwcQRJ43nwkL3Ysh7WURhfVNtjxERRBy7aximZzpwAvW5w2a4YweTe17ibjT2vSfnGvT?cluster=devnet)) — settled 22 s after expiry.
-  - The full log, including the earlier SOL series (5 NO, 2 YES) and the ETH/BTC/SOL 1-hour settlements, is in `public/resolutions.json`.
+  - The full log, including the earlier SOL series and the ETH/BTC/SOL 15-minute settlements, is in `public/resolutions.json`.
 - A winning NO position claimed 10.97 mUSDC on-chain ([tx](https://explorer.solana.com/tx/43MM7jeepGNkrewiwoKUqEG23e8GTLCKnRr3PYqP4w2x5mHf3ifaiuCNJMNK2PgzTYhg44c38jzpFn5iiydn9NP8?cluster=devnet)).
 
 ## Demo script (video)
