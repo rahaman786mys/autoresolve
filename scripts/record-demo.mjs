@@ -21,13 +21,21 @@ await page.waitForTimeout(1500);
 await page.locator("#markets").scrollIntoViewIfNeeded();
 await page.waitForTimeout(1400);
 
-const market = page.locator(".market-card").filter({ hasText: "BTC >=" }).first();
+const market = page.locator(".market-card:not(.is-resolved)").filter({ hasText: "BTC >=" }).first();
 if ((await market.count()) !== 1) {
   console.log("market cards:", await page.locator(".market-card").allTextContents());
   throw new Error("target market not found");
 }
 await market.getByRole("button", { name: "Buy YES" }).click();
-await page.waitForTimeout(1000);
+await page.waitForTimeout(1200);
+await page.waitForFunction(
+  () => {
+    const b = document.querySelector(".btn-trade");
+    return b && !b.disabled && /buy/i.test(b.textContent || "");
+  },
+  null,
+  { timeout: 20000 },
+);
 await page.locator(".btn-trade").click();
 await page.waitForTimeout(6500);
 
@@ -36,13 +44,13 @@ await page.waitForTimeout(1600);
 await page.locator("#claims").scrollIntoViewIfNeeded();
 await page.waitForTimeout(1800);
 
-const settled = page.locator(".market-card.is-resolved").filter({ hasText: "SOL >= $61.27" });
+const settled = page.locator(".market-card.is-resolved").filter({ hasText: "ETH >= $1457.96" });
 await settled.scrollIntoViewIfNeeded();
 await page.waitForTimeout(800);
-await settled.locator(".market-actions .btn").last().click();
+await settled.getByRole("button", { name: "Receipt" }).click();
 await page.waitForTimeout(1300);
-await page.locator(".receipt-actions .btn").first().click();
-await page.waitForTimeout(5200);
+await page.getByRole("button", { name: "Audit settlement" }).click();
+await page.waitForTimeout(6000);
 await page.locator(".receipt .icon-btn").click();
 await page.waitForTimeout(500);
 
