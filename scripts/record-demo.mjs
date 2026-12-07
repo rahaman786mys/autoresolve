@@ -21,7 +21,7 @@ await page.waitForTimeout(1500);
 await page.locator("#markets").scrollIntoViewIfNeeded();
 await page.waitForTimeout(1400);
 
-const market = page.locator(".market-card").filter({ has: page.getByRole("button", { name: "Buy YES" }) }).first();
+const market = page.locator(".market-card").filter({ hasText: "BTC >=" }).first();
 if ((await market.count()) !== 1) {
   console.log("market cards:", await page.locator(".market-card").allTextContents());
   throw new Error("target market not found");

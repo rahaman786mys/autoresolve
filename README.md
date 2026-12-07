@@ -9,7 +9,7 @@ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026).
 - **App (devnet):** https://rahaman786mys.github.io/autoresolve/
 - **Repo:** https://github.com/rahaman786mys/autoresolve
 - **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json
-- **Demo video:** [31-second product tour](docs/demo.mp4) ([WebM](docs/demo.webm))
+- **Demo video:** [34-second product tour](docs/demo.mp4) ([WebM](docs/demo.webm))
 - **Program:** pm-AMM `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (devnet)
 - **Settlement source:** Pyth SOL/USD, BTC/USD, ETH/USD price accounts on Solana
 
