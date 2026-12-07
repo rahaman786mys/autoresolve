@@ -3,7 +3,8 @@
  *
  *   BUILDER_SECRET='[...]' node keeper/resolve.cjs
  *
- * Run from cron/GitHub Actions every minute. For each expired, unresolved market:
+ * Run by the GitHub Actions keeper every 30s (continuous self-chaining job).
+ * For each expired, unresolved market:
  *  - read the on-chain Pyth price for the market's asset
  *  - compare it to the strike (the same comparison encoded in the name)
  *  - submit resolveMarket(yes|no) as the market authority

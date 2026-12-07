@@ -1,5 +1,9 @@
 name: Settle markets
 
+# GitHub's scheduled cron is best-effort and, in practice, never fired for this
+# repo. The job below polls continuously for a few hours and then re-dispatches
+# itself, so the keeper runs 24/7 with ~30s resolution latency. The schedule is
+# kept as a fallback if the chain is ever interrupted.
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -16,6 +20,7 @@ concurrency:
 jobs:
   settle:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,37 +28,46 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Resolve expired markets from Pyth
+
+      - name: Continuous keeper (30s poll)
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
-        run: node keeper/resolve.cjs
-      - name: Commit settlement log
-        run: |
-          if git diff --quiet public/resolutions.json; then
-            echo "no settlements"
-            exit 0
-          fi
-          git config user.name "autoresolve-keeper"
-          git config user.email "actions@users.noreply.github.com"
-          git add public/resolutions.json
-          git commit -m "chore: settlement log"
-          for i in 1 2 3; do
-            git pull --rebase && git push && break
-            sleep 2
-          done
-
-      - name: Trigger Pages deploy
-        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet HEAD^ HEAD -- public/resolutions.json; then
-            echo "no manifest change"
-            exit 0
-          fi
-          gh workflow run pages.yml --repo ${{ github.repository }}
+          git config user.name "autoresolve-keeper"
+          git config user.email "actions@users.noreply.github.com"
+          for i in $(seq 1 300); do
+            echo "--- keeper tick $i at $(date -u +%H:%M:%S) ---"
+            timeout 120 node keeper/resolve.cjs || echo "resolve tick failed; continuing"
 
-      - name: Verify settlement log against devnet
+            if ! git diff --quiet public/resolutions.json; then
+              git add public/resolutions.json
+              git commit -m "chore: settlement log"
+              pushed=0
+              for j in 1 2 3; do
+                if git pull --rebase --autostash && git push; then pushed=1; break; fi
+                sleep 2
+              done
+              if [ "$pushed" = "1" ]; then
+                gh workflow run pages.yml --repo "${{ github.repository }}" || true
+              else
+                echo "push failed; will retry on next tick"
+              fi
+            fi
+            sleep 30
+          done
+
+      - name: Verify the settlement log against devnet
+        if: always()
         env:
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
         run: npm run verify
+
+      # Chain the next 3-hour block. Runs even if verification fails so a bad
+      # receipt can never stop settlement; verify.yml still flags it on push.
+      - name: Re-dispatch keeper
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run resolve.yml --repo "${{ github.repository }}" --ref main
