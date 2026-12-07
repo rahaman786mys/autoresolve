@@ -365,6 +365,7 @@ export default function App() {
     [views],
   );
   const openViews = liveViews.filter((v) => v.state && !v.state.resolved);
+  const liveOpenCount = openViews.filter((v) => v.meta.endTs > now).length;
   const resolvedViews = liveViews.filter((v) => v.state?.resolved);
   const selectedView = selected ? views[selected.pda] : undefined;
   const amountRaw = useMemo(() => {
@@ -708,7 +709,7 @@ export default function App() {
             </div>
             <div className="hero-meta">
               <span>
-                <strong>{loaded ? openViews.length : "—"}</strong> live markets
+                <strong>{loaded ? liveOpenCount : "—"}</strong> live markets
               </span>
               <span>
                 <strong>{loaded ? totalLiquidity.toFixed(0) : "—"}</strong> mUSDC seeded
