@@ -42,7 +42,7 @@ await page.waitForTimeout(800);
 await settled.locator(".market-actions .btn").last().click();
 await page.waitForTimeout(1300);
 await page.locator(".receipt-actions .btn").first().click();
-await page.waitForTimeout(2600);
+await page.waitForTimeout(5200);
 await page.locator(".receipt .icon-btn").click();
 await page.waitForTimeout(500);
 

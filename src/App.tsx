@@ -149,6 +149,7 @@ export default function App() {
     ETH: null,
   });
   const [sol, setSol] = useState(0);
+  const [balancesLoaded, setBalancesLoaded] = useState(false);
   const [usdc, setUsdc] = useState(0);
   const [resolutions, setResolutions] = useState<ResolutionRecord[]>([]);
   const [publicClaims, setPublicClaims] = useState<ClaimRecord[]>([]);
@@ -253,6 +254,7 @@ export default function App() {
   const refreshBalances = useCallback(async () => {
     try {
       setSol(await getSol(connection, burner.publicKey));
+      setBalancesLoaded(true);
     } catch {
       /* devnet RPC hiccup */
     }
@@ -301,6 +303,7 @@ export default function App() {
   // Zero-friction devnet onboarding: if this browser's burner has no gas and the
   // user has not supplied their own key, take one of the pre-funded demo burners.
   useEffect(() => {
+    if (!balancesLoaded) return;
     if (poolTried.current) return;
     if (sol >= 0.005) return;
     if (localStorage.getItem("ar_user_imported") === "1") return;
@@ -348,7 +351,7 @@ export default function App() {
         /* pool unavailable */
       }
     })();
-  }, [sol, connection, burner, showToast]);
+  }, [sol, balancesLoaded, connection, burner, showToast]);
 
   useEffect(() => {
     const load = () => fetchAllPrices(connection).then(setPrices).catch(() => {});
@@ -378,6 +381,8 @@ export default function App() {
       return;
     }
     const side = selected.side === "YES" ? "yes" : "no";
+    setQuote(null);
+    setQuoteMode("estimate");
     const timer = window.setTimeout(async () => {
       const exact = await quoteBuyExact(connection, client, burner, new PublicKey(selected.pda), side, amountRaw);
       if (!alive) return;
@@ -1504,7 +1509,9 @@ function TradeDrawer({
         <button className={`btn btn-trade ${side === "YES" ? "btn-yes" : "btn-no"}`} disabled={!valid || !quote || busy} onClick={onSubmit}>
           {busy
             ? "Confirming…"
-            : `Buy ${side} for ${Number.isFinite(parsed) ? parsed.toFixed(2) : "0.00"} mUSDC`}
+            : !quote
+              ? "Simulating quote…"
+              : `Buy ${side} for ${Number.isFinite(parsed) ? parsed.toFixed(2) : "0.00"} mUSDC`}
         </button>
         <p className="fineprint">
           Trades fill against the PREDICT pm-AMM on Solana devnet. The default quote simulates the swap against the
