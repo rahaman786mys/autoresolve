@@ -2,9 +2,9 @@
 
 **Prediction markets that settle themselves.**
 
-AutoResolve is a crypto-price prediction market on Solana where every market resolves on-chain from [Pyth](https://pyth.network) at expiry — no resolution committee, no manual settlement, no operator discretion. Liquidity and trading come from [PREDICT's pm-AMM](https://predict-pm-amm.dev), the paradigm-derived prediction-market AMM.
+AutoResolve is a crypto-price prediction market on Solana where every market settles on-chain from [Pyth](https://pyth.network) at expiry. The outcome is a deterministic function of the market name and the Pyth print, so anyone can recompute and audit it; the keeper holds the resolver key and its transaction is public. Liquidity and trading come from [PREDICT's pm-AMM](https://predict-pm-amm.dev), the paradigm-derived prediction-market AMM.
 
-Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026).
+Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026). CI and the keeper use Helius devnet RPC (hackathon sponsor).
 
 - **App (devnet):** https://rahaman786mys.github.io/autoresolve/
 - **Repo:** https://github.com/rahaman786mys/autoresolve
@@ -35,7 +35,7 @@ AutoResolve turns that weakness into the product:
 2. **Pyth is the referee.** At expiry, an open-source keeper reads the Pyth price account on Solana and calls `resolveMarket(yes|no)` with the winning side.
 3. **The app closes the loop.** Anyone can trade YES/NO with a one-click burner, watch the probability move, and claim 1 mUSDC per winning token after settlement.
 
-The result is a market that behaves like a product, not a demo: it opens, trades, settles and pays out without a human deciding the outcome.
+The result is a market that behaves like a product, not a demo: it opens, trades, settles and pays out, and the settlement can be checked without trusting a private spreadsheet. The keeper is still an operator key — the trust model is documented below.
 
 ![Markets](docs/markets.png)
 
@@ -125,6 +125,8 @@ Environment variables for CI:
 | --- | --- |
 | `BUILDER_SECRET` | JSON array secret key of the market authority (GitHub Actions secret) |
 | `RPC_URL` | Optional Solana RPC override (defaults to `https://devnet.rpcpool.com`) |
+| `HELIUS_API_KEY` | Helius devnet RPC for CI/keeper (also credits the hackathon RPC sponsor) |
+| `VITE_RPC_URL` | Browser RPC; the Pages build uses a Helius key restricted to `rahaman786mys.github.io` |
 
 ## Addresses
 

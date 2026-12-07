@@ -20,6 +20,8 @@ const {
   MARKETS_FILE,
 } = require("./common.cjs");
 
+const { fairYes, strikeAt, seedBps } = require("./pricing.cjs");
+
 const PREFIX = "AR:";
 
 function decodeName(raw) {
@@ -50,13 +52,18 @@ async function main() {
     console.log(`${symbol}/USD`, spots[symbol].toFixed(2));
   }
 
+  // Balanced series: Up/Down at 15m, then target strikes at 1h/24h/72h.
+  // Strikes are set at z standard deviations from spot; the initial price is the
+  // lognormal fair value, so neither side is systematically cheap.
   const specs = [
-    { asset: "SOL", comparator: ">=", mult: 1.005, duration: 600, bps: 4700, tag: "10m demo" },
-    { asset: "SOL", comparator: ">=", mult: 1.015, duration: 3600, bps: 4600, tag: "1h" },
-    { asset: "BTC", comparator: ">=", mult: 1.01, duration: 86400, bps: 4700, tag: "24h" },
-    { asset: "ETH", comparator: ">=", mult: 1.01, duration: 86400, bps: 4700, tag: "24h" },
-    { asset: "SOL", comparator: ">=", mult: 1.04, duration: 259200, bps: 4200, tag: "72h" },
-    { asset: "BTC", comparator: "<=", mult: 0.98, duration: 259200, bps: 4300, tag: "72h" },
+    { asset: "SOL", comparator: ">=", z: 0, duration: 900, seed: 15 },
+    { asset: "BTC", comparator: ">=", z: 0, duration: 900, seed: 15 },
+    { asset: "ETH", comparator: ">=", z: 0, duration: 900, seed: 15 },
+    { asset: "SOL", comparator: ">=", z: 0.6, duration: 3600, seed: 15 },
+    { asset: "BTC", comparator: "<=", z: -0.6, duration: 3600, seed: 15 },
+    { asset: "ETH", comparator: ">=", z: 0.5, duration: 86400, seed: 20 },
+    { asset: "BTC", comparator: ">=", z: -0.5, duration: 86400, seed: 20 },
+    { asset: "SOL", comparator: "<=", z: -0.75, duration: 259200, seed: 20 },
   ];
 
   // Existing names, so re-runs don't duplicate.
@@ -76,7 +83,7 @@ async function main() {
   const stored = readJson(MARKETS_FILE, []);
 
   for (const spec of specs) {
-    const strike = Number((spots[spec.asset] * spec.mult).toFixed(2));
+    const strike = Number(strikeAt(spec.asset, spots[spec.asset], spec.duration, spec.z).toFixed(2));
     const endTs = now + spec.duration;
     const name = `${PREFIX}${spec.asset}${spec.comparator}${strike.toFixed(2)}@${endTs}`;
     if (Buffer.byteLength(name) > 64) throw new Error(`name too long: ${name}`);
@@ -84,14 +91,18 @@ async function main() {
       console.log("skip existing", name);
       continue;
     }
+    const fair = fairYes(spec.asset, spots[spec.asset], strike, spec.comparator, spec.duration);
+    const bps = seedBps(spec.asset, spots[spec.asset], strike, spec.comparator, spec.duration);
 
-    console.log(`creating ${name} (${spec.tag}, seed 50 mUSDC)…`);
+    console.log(
+      `creating ${name} (${spec.duration / 60}m, ${spec.comparator}, fair ${(fair * 100).toFixed(1)}%, seed ${bps} bps, ${spec.seed} mUSDC)…`,
+    );
     try {
       const res = await client.send.createMarket({
         name,
         durationSecs: spec.duration,
-        initialPriceBps: spec.bps,
-        depositUsdc: 50,
+        initialPriceBps: bps,
+        depositUsdc: spec.seed,
       });
       const account = await client.fetchMarket(res.marketPda);
       const actualEnd = Number(account.endTs.toString());
@@ -102,7 +113,7 @@ async function main() {
         strike,
         comparator: spec.comparator,
         endTs: actualEnd,
-        seed: 50,
+        seed: spec.seed,
         name,
       };
       created.push(meta);

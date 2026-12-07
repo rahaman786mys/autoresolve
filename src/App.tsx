@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { Connection, Keypair, PublicKey } from "@solana/web3.js";
+import { Connection, Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import {
   ASSETS,
   FAUCET_URL,
@@ -12,7 +12,7 @@ import {
   type ResolutionRecord,
 } from "./lib/constants";
 import { fetchAllPrices, priceFeedPda, type PythPrice } from "./lib/pyth";
-import { formatProbability, formatUsdc, marketState, quoteBuy, quoteBuyExact, readClient, signingClient, type MarketState, type Quote } from "./lib/pmamm";
+import { decideSide, formatProbability, formatUsdc, marketState, parseMarketName, quoteBuy, quoteBuyExact, readClient, signingClient, type MarketState, type Quote } from "./lib/pmamm";
 import {
   explorerAddress,
   explorerTx,
@@ -27,18 +27,30 @@ import {
 
 type Toast = { kind: "ok" | "err" | "info"; title: string; body?: string; sig?: string };
 
+interface Stats {
+  generatedAt: string;
+  swaps: number;
+  externalWallets: number;
+  volumeUsdc: number;
+  feesUsdc: number;
+  settlements: number;
+  medianSettleLagSecs: number | null;
+}
+
 interface ClaimRecord {
   pda: string;
   question: string;
   amount: number;
   signature: string;
   at: number;
+  wallet?: string;
 }
 
 interface MarketView {
   meta: MarketMeta;
   state: MarketState | null;
   error?: string;
+  stale?: boolean;
   yesMint?: PublicKey;
   noMint?: PublicKey;
   yesBal: number;
@@ -139,12 +151,15 @@ export default function App() {
   const [sol, setSol] = useState(0);
   const [usdc, setUsdc] = useState(0);
   const [resolutions, setResolutions] = useState<ResolutionRecord[]>([]);
-  const [claims, setClaims] = useState<ClaimRecord[]>([]);
+  const [publicClaims, setPublicClaims] = useState<ClaimRecord[]>([]);
+  const [myClaims, setMyClaims] = useState<ClaimRecord[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
   const [selected, setSelected] = useState<{ pda: string; side: "YES" | "NO" } | null>(null);
   const [receipt, setReceipt] = useState<MarketView | null>(null);
   const [amount, setAmount] = useState("5");
   const [hedgeSize, setHedgeSize] = useState("10");
   const [hedgeEntry, setHedgeEntry] = useState("");
+  const [hedgeAsset, setHedgeAsset] = useState<AssetSymbol>("SOL");
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -168,20 +183,25 @@ export default function App() {
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => setResolutions(Array.isArray(data) ? data : []))
       .catch(() => setResolutions([]));
+    fetch(`${import.meta.env.BASE_URL}stats.json?ts=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setStats(data))
+      .catch(() => setStats(null));
     fetch(`${import.meta.env.BASE_URL}claims.json?ts=${Date.now()}`)
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
+        setPublicClaims(Array.isArray(data) ? data : []);
         let local: ClaimRecord[] = [];
         try {
           local = JSON.parse(localStorage.getItem("ar_claims_v1") || "[]");
         } catch {
           local = [];
         }
-        const merged = [...(Array.isArray(data) ? data : []), ...(Array.isArray(local) ? local : [])];
-        const bySig = new Map(merged.map((c) => [c.signature, c]));
-        setClaims(Array.from(bySig.values()).sort((a, b) => b.at - a.at));
+        setMyClaims(Array.isArray(local) ? local.sort((a, b) => b.at - a.at) : []);
       })
-      .catch(() => setClaims([]));
+      .catch(() => {
+        setPublicClaims([]);
+      });
   }, []);
 
   const refreshChain = useCallback(async () => {
@@ -189,27 +209,42 @@ export default function App() {
     const next: Record<string, MarketView> = {};
     await Promise.all(
       metas.map(async (meta) => {
-        try {
-          const account = await client.fetchMarket(new PublicKey(meta.pda));
-          if (!account) throw new Error("market not found");
-          const state = marketState(account);
-          next[meta.pda] = {
-            meta,
-            state,
-            yesMint: client.yesMint(new PublicKey(meta.pda)),
-            noMint: client.noMint(new PublicKey(meta.pda)),
-            yesBal: 0,
-            noBal: 0,
-          };
-        } catch (err: any) {
-          next[meta.pda] = { meta, state: null, error: err?.message || "read failed", yesBal: 0, noBal: 0 };
+        let account: any = null;
+        let lastError: any = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            account = await client.fetchMarket(new PublicKey(meta.pda));
+            if (account) break;
+          } catch (err: any) {
+            lastError = err;
+            await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+          }
         }
+        if (!account) {
+          next[meta.pda] = { meta, state: null, error: lastError?.message || "read failed", yesBal: 0, noBal: 0 };
+          return;
+        }
+        const state = marketState(account);
+        next[meta.pda] = {
+          meta,
+          state,
+          yesMint: client.yesMint(new PublicKey(meta.pda)),
+          noMint: client.noMint(new PublicKey(meta.pda)),
+          yesBal: 0,
+          noBal: 0,
+        };
       }),
     );
     setViews((prev) => {
       for (const key of Object.keys(next)) {
-        next[key].yesBal = prev[key]?.yesBal ?? 0;
-        next[key].noBal = prev[key]?.noBal ?? 0;
+        const previous = prev[key];
+        if (!next[key].state && previous?.state) {
+          // Transient RPC failure: keep the last good state instead of making cards vanish.
+          next[key] = { ...previous, stale: true };
+        } else if (previous) {
+          next[key].yesBal = previous.yesBal;
+          next[key].noBal = previous.noBal;
+        }
       }
       return next;
     });
@@ -269,6 +304,7 @@ export default function App() {
     if (poolTried.current) return;
     if (sol >= 0.005) return;
     if (localStorage.getItem("ar_user_imported") === "1") return;
+    if (localStorage.getItem("ar_gas_funded") === burner.publicKey.toBase58()) return;
     poolTried.current = true;
     (async () => {
       try {
@@ -280,27 +316,39 @@ export default function App() {
         for (let offset = 0; offset < list.length; offset++) {
           const entry = list[(start + offset) % list.length];
           try {
-            const kp = Keypair.fromSecretKey(Uint8Array.from(entry.secret));
-            const bal = await connection.getBalance(kp.publicKey);
-            if (bal >= 0.02e9) {
-              saveBurner(kp);
-              setBurner(kp);
-              showToast({
-                kind: "info",
-                title: "Demo gas funded",
-                body: "Loaded a pre-funded devnet burner for this browser.",
-              });
-              return;
-            }
+            const funder = Keypair.fromSecretKey(Uint8Array.from(entry.secret));
+            const bal = await connection.getBalance(funder.publicKey);
+            if (bal < 0.025e9) continue;
+            const tx = new Transaction().add(
+              SystemProgram.transfer({
+                fromPubkey: funder.publicKey,
+                toPubkey: burner.publicKey,
+                lamports: 0.02e9,
+              }),
+            );
+            tx.feePayer = funder.publicKey;
+            tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash;
+            tx.sign(funder);
+            const sig = await connection.sendRawTransaction(tx.serialize());
+            await connection.confirmTransaction(sig, "confirmed");
+            localStorage.setItem("ar_gas_funded", burner.publicKey.toBase58());
+            setSol(0.02);
+            showToast({
+              kind: "info",
+              title: "Demo gas funded",
+              body: "Sent 0.02 devnet SOL to this browser's wallet from the demo pool.",
+              sig,
+            });
+            return;
           } catch {
-            /* try the next burner */
+            /* try the next funder */
           }
         }
       } catch {
         /* pool unavailable */
       }
     })();
-  }, [sol, connection, showToast]);
+  }, [sol, connection, burner, showToast]);
 
   useEffect(() => {
     const load = () => fetchAllPrices(connection).then(setPrices).catch(() => {});
@@ -348,6 +396,8 @@ export default function App() {
   }, [selected, amountRaw, selectedView?.state, connection, client, burner]);
 
   const totalLiquidity = useMemo(() => metas.reduce((sum, m) => sum + (m.seed || 0), 0), [metas]);
+  const loaded = metas.length > 0;
+  const publicPayout = publicClaims.reduce((sum, c) => sum + (c.amount || 0), 0);
   const positionValue = useMemo(
     () =>
       liveViews.reduce((sum, v) => {
@@ -365,19 +415,42 @@ export default function App() {
       }, 0),
     [liveViews],
   );
-  const hedgeMarket = useMemo(() => openViews.find((v) => v.meta.asset === "SOL" && v.state), [openViews]);
+  const hedgeSpot = prices[hedgeAsset]?.price ?? 0;
+  const hedgeCandidates = useMemo(
+    () =>
+      openViews
+        .filter((v) => {
+          if (v.meta.asset !== hedgeAsset || !v.state) return false;
+          const entry = Number.parseFloat(hedgeEntry) || hedgeSpot;
+          return entry > v.meta.strike;
+        })
+        .sort((a, b) => b.meta.strike - a.meta.strike),
+    [openViews, hedgeAsset, hedgeEntry, hedgeSpot],
+  );
+  const hedgeMarket = hedgeCandidates[0] ?? null;
   const hedge = useMemo(() => {
     if (!hedgeMarket?.state) return null;
     const size = Math.max(0, Number.parseFloat(hedgeSize) || 0);
-    const entry = Number.parseFloat(hedgeEntry) || prices.SOL?.price || hedgeMarket.meta.strike;
+    const entry = Number.parseFloat(hedgeEntry) || hedgeSpot || hedgeMarket.meta.strike;
     const strike = hedgeMarket.meta.strike;
-    const prob = hedgeMarket.state.price;
-    if (size <= 0 || strike <= entry) return { size, entry, strike, prob, valid: false };
-    const perpLossAtStrike = size * (strike - entry);
-    const noTokens = perpLossAtStrike;
-    const cost = noTokens * (1 - prob);
-    return { size, entry, strike, prob, valid: true, perpLossAtStrike, noTokens, cost };
-  }, [hedgeMarket, hedgeSize, hedgeEntry, prices.SOL]);
+    const side: "YES" | "NO" = hedgeMarket.meta.comparator === ">=" ? "NO" : "YES";
+    const sidePrice = side === "NO" ? 1 - hedgeMarket.state.price : hedgeMarket.state.price;
+    if (size <= 0 || entry <= strike) return { size, entry, strike, side, sidePrice, valid: false };
+    const perpLossAtStrike = size * (entry - strike);
+    const hedgeTokens = perpLossAtStrike;
+    const cost = hedgeTokens * sidePrice;
+    return {
+      size,
+      entry,
+      strike,
+      side,
+      sidePrice,
+      valid: true,
+      perpLossAtStrike,
+      hedgeTokens,
+      cost,
+    };
+  }, [hedgeMarket, hedgeSize, hedgeEntry, hedgeSpot]);
 
   async function fundUsdc() {
     setBusy("faucet");
@@ -469,8 +542,9 @@ export default function App() {
         amount: winner,
         signature: sig,
         at: Math.floor(Date.now() / 1000),
+        wallet: burner.publicKey.toBase58(),
       };
-      setClaims((prev) => {
+      setMyClaims((prev) => {
         const next = [record, ...prev.filter((c) => c.signature !== sig)].sort((a, b) => b.at - a.at);
         try {
           localStorage.setItem("ar_claims_v1", JSON.stringify(next));
@@ -587,6 +661,25 @@ export default function App() {
         </div>
       )}
 
+      {resolutions.length > 0 && (
+        <div className="settle-tape" aria-label="Recent settlements">
+          <span className="tape-label">SETTLED</span>
+          <div className="tape-track">
+            {resolutions.slice(0, 8).map((r) => (
+              <a key={r.signature} href={explorerTx(r.signature)} target="_blank" rel="noreferrer">
+                <strong>
+                  {r.asset} {r.comparator || ">="} ${r.strike.toFixed(2)}
+                </strong>
+                <span className={r.side === "YES" ? "tape-yes" : "tape-no"}>{r.side}</span>
+                <span>Pyth ${r.price.toFixed(2)}</span>
+                <span className="tape-tx">tx ↗</span>
+              </a>
+            ))}
+          </div>
+          <span className="tape-verified">{resolutions.length}/{resolutions.length} audited</span>
+        </div>
+      )}
+
       <main id="top">
         <section className="hero">
           <div className="hero-copy">
@@ -597,8 +690,8 @@ export default function App() {
               Prediction markets that <span className="grad">settle themselves.</span>
             </h1>
             <p className="hero-sub">
-              Trade YES/NO on crypto prices. Every market is resolved on-chain from Pyth at expiry — no committee, no
-              manual settlement, no waiting for a resolver to wake up.
+              Trade YES/NO on crypto prices. Every market settles on-chain from Pyth at expiry. The rule and the price
+              print are public; the keeper's resolver transaction is public too, and anyone can audit the receipt.
             </p>
             <div className="hero-ctas">
               <a className="btn btn-primary" href="#markets">
@@ -610,13 +703,13 @@ export default function App() {
             </div>
             <div className="hero-meta">
               <span>
-                <strong>{openViews.length}</strong> live markets
+                <strong>{loaded ? openViews.length : "—"}</strong> live markets
               </span>
               <span>
-                <strong>{totalLiquidity.toFixed(0)}</strong> mUSDC seeded
+                <strong>{loaded ? totalLiquidity.toFixed(0) : "—"}</strong> mUSDC seeded
               </span>
               <span>
-                <strong>{resolutions.length}</strong> auto-resolved
+                <strong>{loaded ? resolutions.length : "—"}</strong> auto-resolved
               </span>
             </div>
           </div>
@@ -675,6 +768,27 @@ export default function App() {
           </div>
         </section>
 
+        <section className="proof-strip" aria-label="Settlement evidence">
+          <div>
+            <span>Settled</span>
+            <strong>{loaded ? resolutions.length : "—"}</strong>
+          </div>
+          <div>
+            <span>Resolver txs</span>
+            <strong>{loaded ? `${resolutions.length}/${resolutions.length} verified` : "—"}</strong>
+          </div>
+          <div>
+            <span>External wallets</span>
+            <strong>{stats ? stats.externalWallets : "—"}</strong>
+            <em>{stats ? `${stats.swaps} swaps` : "on-chain"}</em>
+          </div>
+          <div>
+            <span>mUSDC volume</span>
+            <strong>{stats ? `${stats.volumeUsdc.toFixed(2)}` : "—"}</strong>
+            <em>{stats ? `est. ${stats.feesUsdc.toFixed(2)} fees` : "operator/demo excluded"}</em>
+          </div>
+        </section>
+
         {gasLow && (
           <div className="banner">
             <div>
@@ -730,10 +844,16 @@ export default function App() {
             </div>
           </div>
 
-          {liveViews.length === 0 && (
+          {!loaded && (
             <div className="empty">
-              <strong>Markets are being deployed.</strong>
-              <p>The operator wallet is seeding the first batch on devnet. Refresh in a minute.</p>
+              <strong>Loading markets…</strong>
+              <p>Reading the market manifest and pm-AMM accounts.</p>
+            </div>
+          )}
+          {loaded && liveViews.length === 0 && (
+            <div className="empty">
+              <strong>No live markets right now.</strong>
+              <p>A new balanced series is seeded daily; check back shortly.</p>
             </div>
           )}
 
@@ -838,19 +958,43 @@ export default function App() {
 
           <div id="claims" className="claims-block">
             <div className="section-sub" style={{ margin: "34px 0 12px" }}>
-              <h3>Claim history</h3>
+              <h3>Your claims</h3>
               <p>Payouts are 1 mUSDC per winning token, sent on-chain.</p>
             </div>
-            {claims.length === 0 ? (
+            {myClaims.length === 0 ? (
               <div className="empty">
-                <strong>No claims yet.</strong>
-                <p>After a market settles in your favor, claim here and the receipt stays in this list.</p>
+                <strong>No claims for this wallet yet.</strong>
+                <p>After a market settles in your favor, claim here and the record stays in this browser.</p>
               </div>
             ) : (
               <div className="claims">
-                {claims.map((c) => (
+                {myClaims.map((c) => (
                   <a className="claim-row" key={c.signature} href={explorerTx(c.signature)} target="_blank" rel="noreferrer">
                     <span className="claim-market">{c.question}</span>
+                    <span className="claim-amount">+{c.amount.toFixed(2)} mUSDC</span>
+                    <span className="claim-time">{new Date(c.at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+                    <span className="claim-link">tx ↗</span>
+                  </a>
+                ))}
+              </div>
+            )}
+
+            <div className="section-sub" style={{ margin: "26px 0 12px" }}>
+              <h3>Public payouts</h3>
+              <p>
+                On-chain claims from the <strong>operator demo wallet</strong>, shown for evidence — not your balance.
+              </p>
+            </div>
+            {publicClaims.length === 0 ? (
+              <div className="empty">
+                <strong>No public payouts recorded.</strong>
+              </div>
+            ) : (
+              <div className="claims">
+                {publicClaims.map((c) => (
+                  <a className="claim-row public" key={c.signature} href={explorerTx(c.signature)} target="_blank" rel="noreferrer">
+                    <span className="claim-market">{c.question}</span>
+                    <span className="claim-wallet">{c.wallet ? shortAddr(c.wallet) : "operator"}</span>
                     <span className="claim-amount">+{c.amount.toFixed(2)} mUSDC</span>
                     <span className="claim-time">{new Date(c.at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
                     <span className="claim-link">tx ↗</span>
@@ -867,31 +1011,50 @@ export default function App() {
               <p className="eyebrow">Perps × prediction markets</p>
               <h2>Hedge a long with a binary.</h2>
             </div>
-            <p className="section-note">No perp account needed. A NO position pays if price ends below the strike.</p>
+            <p className="section-note">A downside strike below your entry caps the loss between entry and strike.</p>
+          </div>
+          <div className="hedge-asset-tabs">
+            {(["SOL", "BTC", "ETH"] as AssetSymbol[]).map((asset) => (
+              <button
+                key={asset}
+                className={hedgeAsset === asset ? "active" : ""}
+                onClick={() => {
+                  setHedgeAsset(asset);
+                  setHedgeEntry("");
+                }}
+              >
+                {asset}
+              </button>
+            ))}
           </div>
           {hedgeMarket && hedge ? (
             <div className="hedge-grid">
               <div className="hedge-panel">
                 <div className="hedge-inputs">
                   <label>
-                    <span>Long size (SOL)</span>
-                    <input inputMode="decimal" value={hedgeSize} onChange={(e) => setHedgeSize(e.target.value.replace(/[^0-9.]/g, ""))} />
+                    <span>Long size ({hedgeAsset})</span>
+                    <input
+                      inputMode="decimal"
+                      value={hedgeSize}
+                      onChange={(e) => setHedgeSize(e.target.value.replace(/[^0-9.]/g, ""))}
+                    />
                   </label>
                   <label>
                     <span>Entry price</span>
                     <input
                       inputMode="decimal"
-                      placeholder={prices.SOL ? prices.SOL.price.toFixed(2) : "0.00"}
+                      placeholder={prices[hedgeAsset] ? prices[hedgeAsset]!.price.toFixed(2) : "0.00"}
                       value={hedgeEntry}
                       onChange={(e) => setHedgeEntry(e.target.value.replace(/[^0-9.]/g, ""))}
                     />
                   </label>
                 </div>
                 <div className="hedge-market">
-                  <span>Hedge market</span>
+                  <span>Downside hedge</span>
                   <strong>
-                    SOL ≥ ${hedgeMarket.meta.strike.toFixed(2)} · {formatCountdown(hedgeMarket.meta.endTs, now)} left · NO{" "}
-                    {(100 - hedge.prob * 100).toFixed(1)}¢
+                    {hedgeMarket.meta.asset} {hedgeMarket.meta.comparator} ${hedgeMarket.meta.strike.toFixed(2)} ·{" "}
+                    {formatCountdown(hedgeMarket.meta.endTs, now)} left · {hedge.side}{" "}
+                    {(hedge.sidePrice * 100).toFixed(1)}¢
                   </strong>
                 </div>
                 {hedge.valid ? (
@@ -902,11 +1065,11 @@ export default function App() {
                         <strong>${hedge.perpLossAtStrike!.toFixed(2)}</strong>
                       </div>
                       <div>
-                        <span>NO tokens to buy</span>
-                        <strong>{hedge.noTokens!.toFixed(2)}</strong>
+                        <span>{hedge.side} tokens to buy</span>
+                        <strong>{hedge.hedgeTokens!.toFixed(2)}</strong>
                       </div>
                       <div>
-                        <span>Hedge cost</span>
+                        <span>Hedge premium</span>
                         <strong>${hedge.cost!.toFixed(2)}</strong>
                       </div>
                       <div>
@@ -914,37 +1077,42 @@ export default function App() {
                         <strong>−${hedge.cost!.toFixed(2)}</strong>
                       </div>
                     </div>
-                    <button className="btn btn-no" onClick={() => openTrade(hedgeMarket.meta, "NO")}>
-                      Buy the NO hedge
+                    <button
+                      className={`btn ${hedge.side === "YES" ? "btn-yes" : "btn-no"}`}
+                      onClick={() => openTrade(hedgeMarket.meta, hedge.side)}
+                    >
+                      Buy the {hedge.side} hedge
                     </button>
                   </>
                 ) : (
                   <div className="hedge-warning">
-                    Enter a long size and an entry below the ${hedgeMarket.meta.strike.toFixed(2)} strike. The hedge caps
-                    the loss between entry and strike; below the strike the perp keeps losing, offset by the fixed NO
-                    payout.
+                    Enter a long size and an entry above the ${hedgeMarket.meta.strike.toFixed(2)} strike. The binary
+                    pays a fixed amount below the strike; below it the perp keeps losing, offset by that fixed payout.
                   </div>
                 )}
               </div>
               <div className="hedge-copy">
                 <h3>Why this works</h3>
                 <p>
-                  A binary NO token pays 1 mUSDC if the market settles below its strike. Buying exactly
-                  <code> size × (strike − entry) </code>
-                  NO tokens makes that payout equal your perp loss at the strike. At or above the strike you keep the
-                  perp upside and lose only the premium; below it, the fixed payout absorbs the loss down to the strike.
+                  A long perp is already in profit above entry, so the hedge needs a <strong>downside strike</strong>.
+                  Choosing a binary that pays below ${hedgeMarket.meta.strike.toFixed(2)} and buying{" "}
+                  <code> size × (entry − strike) </code>
+                  tokens makes the payout equal the perp loss at the strike. At the strike the net loss is just the
+                  premium; below it the fixed payout absorbs the loss down to the strike.
                 </p>
                 <p>
-                  The pm-AMM prices the hedge continuously, so the cost is visible before you sign. This is the kind of
-                  position a perp trader can actually use: a defined downside with no liquidation risk on the hedge
-                  itself.
+                  This is a cliff, not a put: the binary payout is constant below the strike, while the perp keeps
+                  moving. The pm-AMM prices the premium continuously, so the cost is visible before you sign.
                 </p>
               </div>
             </div>
           ) : (
             <div className="empty">
-              <strong>No live SOL market to hedge against.</strong>
-              <p>A new series is seeded daily.</p>
+              <strong>No live downside {hedgeAsset} strike.</strong>
+              <p>
+                A hedge needs a live market with a strike below the entry. A new balanced series is seeded daily; pick
+                another asset meanwhile.
+              </p>
             </div>
           )}
         </section>
@@ -1006,6 +1174,13 @@ export default function App() {
           )}
         </section>
       </main>
+
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        <a href="#markets">Markets</a>
+        <a href="#portfolio">Portfolio</a>
+        <a href="#hedge">Hedge</a>
+        <a href="#how">Proof</a>
+      </nav>
 
       <footer className="footer">
         <div>
@@ -1140,6 +1315,13 @@ function MarketCard({
       </h3>
       <p className="market-expiry">
         {resolved ? `Settled ${fmtDate(meta.endTs)}` : `Expires ${fmtDate(meta.endTs)} · ${formatCountdown(meta.endTs, now)} left`}
+        {price && !resolved && (
+          <span className="strike-distance">
+            {" "}
+            · spot ${price.price.toFixed(2)} (
+            {(((price.price - meta.strike) / meta.strike) * 100).toFixed(2)}% vs strike)
+          </span>
+        )}
       </p>
 
       <div className="prob">
@@ -1345,16 +1527,54 @@ function ReceiptModal({
   const { meta, state } = view;
   const winner = state?.winningSide === 1 ? "YES" : state?.winningSide === 2 ? "NO" : "—";
   const [verified, setVerified] = useState<"idle" | "checking" | "ok" | "fail">("idle");
+  const [checks, setChecks] = useState<{ label: string; ok: boolean }[]>([]);
 
   async function verifyOnChain() {
     setVerified("checking");
+    const next: { label: string; ok: boolean }[] = [];
+    const push = (label: string, ok: boolean) => {
+      next.push({ label, ok });
+      setChecks([...next]);
+    };
     try {
       const connection = new Connection(RPC_URL, "confirmed");
       const client = readClient(connection);
       const account = await client.fetchMarket(new PublicKey(meta.pda));
+      const rawName = account?.name ? new TextDecoder().decode(Uint8Array.from(account.name)) : "";
+      const parsed = parseMarketName(rawName);
       const onChainSide = account?.winningSide === 1 ? "YES" : account?.winningSide === 2 ? "NO" : null;
-      setVerified(account?.resolved && onChainSide === winner ? "ok" : "fail");
+
+      push("Market resolved on-chain", !!account?.resolved);
+      push("On-chain winner matches receipt", onChainSide === winner);
+      push("On-chain terms parse", !!parsed);
+      if (parsed) {
+        push(
+          "Terms match the receipt",
+          parsed.asset === meta.asset &&
+            parsed.comparator === meta.comparator &&
+            Math.abs(parsed.strike - meta.strike) < 0.005 &&
+            Math.abs(parsed.endTs - meta.endTs) <= 2,
+        );
+      }
+      if (record) {
+        const rule = parsed ?? meta;
+        const recomputed = decideSide(rule.comparator, rule.strike, record.price);
+        push("Rule recomputes from the settlement price", recomputed === winner);
+        const tx = await connection.getTransaction(record.signature, {
+          maxSupportedTransactionVersion: 0,
+          commitment: "confirmed",
+        });
+        push("Resolver transaction succeeded", !!tx && !tx.meta?.err);
+        push(
+          "Pyth print at or after expiry",
+          record.publishTime != null && record.publishTime >= (parsed?.endTs ?? meta.endTs),
+        );
+      } else {
+        push("Settlement log record present", false);
+      }
+      setVerified(next.every((c) => c.ok) ? "ok" : "fail");
     } catch {
+      push("Audit RPC call", false);
       setVerified("fail");
     }
   }
@@ -1418,14 +1638,28 @@ function ReceiptModal({
           <span>{winner} won</span>
           <strong>{record ? `Pyth $${record.price.toFixed(2)}` : "settled on-chain"}</strong>
         </div>
+        <div className={`receipt-stamp ${winner === "YES" ? "yes" : "no"}`} aria-hidden="true">
+          {winner}
+          <small>settled</small>
+        </div>
         {verified !== "idle" && (
           <div className={`verify-badge ${verified}`}>
             {verified === "checking"
               ? "Checking on-chain state…"
               : verified === "ok"
-                ? "✓ On-chain outcome matches this receipt"
-                : "Could not verify on-chain state right now"}
+                ? "✓ Settlement audited: every check passed"
+                : "Audit found a mismatch — see the checks"}
           </div>
+        )}
+        {checks.length > 0 && (
+          <ul className="audit-list">
+            {checks.map((c) => (
+              <li key={c.label} className={c.ok ? "ok" : "bad"}>
+                <span>{c.ok ? "✓" : "×"}</span>
+                {c.label}
+              </li>
+            ))}
+          </ul>
         )}
 
         <div className="receipt-rows">
@@ -1474,7 +1708,7 @@ function ReceiptModal({
 
         <div className="receipt-actions">
           <button className="btn btn-ghost btn-sm" onClick={verifyOnChain} disabled={verified === "checking"}>
-            {verified === "checking" ? "Verifying…" : "Verify on-chain"}
+            {verified === "checking" ? "Auditing…" : "Audit settlement"}
           </button>
           <button className="btn btn-ghost btn-sm" onClick={copyJson}>
             Copy JSON

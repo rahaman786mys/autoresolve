@@ -143,3 +143,23 @@ export async function quoteBuyExact(
     return null;
   }
 }
+
+/** Parse the on-chain market name: AR:SOL>=62.34@1796600000 */
+export function parseMarketName(raw: string): {
+  asset: "SOL" | "BTC" | "ETH";
+  comparator: ">=" | "<=";
+  strike: number;
+  endTs: number;
+} | null {
+  const m = /^AR:([A-Z]+)(>=|<=)([0-9.]+)@(\d+)$/.exec(String(raw || "").replace(/\0+$/g, "").trim());
+  if (!m) return null;
+  const asset = m[1];
+  if (asset !== "SOL" && asset !== "BTC" && asset !== "ETH") return null;
+  return { asset, comparator: m[2] as ">=" | "<=", strike: Number(m[3]), endTs: Number(m[4]) };
+}
+
+export function decideSide(comparator: string, strike: number, price: number): "YES" | "NO" | null {
+  if (comparator === ">=") return price >= strike ? "YES" : "NO";
+  if (comparator === "<=") return price <= strike ? "YES" : "NO";
+  return null;
+}

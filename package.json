@@ -11,7 +11,8 @@
     "create-markets": "node keeper/create-markets.cjs",
     "resolve": "node keeper/resolve.cjs",
     "test": "node --test scripts/test-keeper.cjs",
-    "verify": "node scripts/verify-resolutions.cjs"
+    "verify": "node scripts/verify-resolutions.cjs",
+    "stats": "node keeper/stats.cjs"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
