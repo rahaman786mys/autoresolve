@@ -53,7 +53,7 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 ## Traction (devnet)
 
 - 21 markets created; 13 live at the time of writing.
-- 620 mUSDC seeded across the series.
+- 750 mUSDC seeded across the series.
 - Real trades executed through the app (builder YES/NO positions, claims).
 - 8 markets auto-settled by Pyth (5 NO, 3 YES), all 8/8 verified:
   - `SOL ≥ $61.68` → NO, Pyth $61.31 ([tx](https://explorer.solana.com/tx/58ycRAogroLJ3cjnS2VvExXbU99gTq53VKVe4aNTqh74UpBaQSBcQM4wi79kJeBqJ8ZuDtCiNknrvdVXLL8q22r4?cluster=devnet))
