@@ -1,4 +1,4 @@
-> **STATUS: DRAFT — not submitted.** This file is the prepared submission copy. Do not submit until the owner signs in and approves.
+> **STATUS: SUBMITTED** to the Solana Perps and Prediction Markets hackathon on 2026-12-07 (site timestamp 4:08 PM). Project page: https://hackathons.solana.com/hackathons/perps-and-prediction-markets/projects/d484bab8-3326-496c-aa56-820524d6ea25
 
 # Submission form — copy/paste
 
@@ -34,6 +34,7 @@ Trust model: the market creator is the pm-AMM resolution authority; AutoResolve 
 
 - Live app: https://rahaman786mys.github.io/autoresolve/
 - GitHub: https://github.com/rahaman786mys/autoresolve
+- Submitted project: https://hackathons.solana.com/hackathons/perps-and-prediction-markets/projects/d484bab8-3326-496c-aa56-820524d6ea25
 - Settlement log: https://rahaman786mys.github.io/autoresolve/resolutions.json
 - Demo video: https://github.com/rahaman786mys/autoresolve/releases/download/demo-2026-12-07/demo.mp4
 - Prepared at commit: https://github.com/rahaman786mys/autoresolve/commit/fd4e5e9

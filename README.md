@@ -6,6 +6,7 @@ AutoResolve is a crypto-price prediction market on Solana where every market set
 
 Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026). CI and the keeper use Helius devnet RPC (hackathon sponsor).
 
+- **Hackathon submission:** [AutoResolve project page](https://hackathons.solana.com/hackathons/perps-and-prediction-markets/projects/d484bab8-3326-496c-aa56-820524d6ea25) — submitted 2026-12-07, PREDICT pm-AMM track
 - **App (devnet):** https://rahaman786mys.github.io/autoresolve/
 - **Repo:** https://github.com/rahaman786mys/autoresolve
 - **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json

@@ -14,3 +14,5 @@ Every line was built or verified during the event.
 - Added the balanced lognormal market series (15m Up/Down, 1h/24h/72h targets, both ≥ and ≤).
 - Added CI: Pages deploy, continuous self-chaining settlement keeper (30s poll), settlement verify, keeper tests, rolling market creation, burner refill.
 - Recorded a 37s demo and attached it as a GitHub Release asset and `public/demo.mp4`.
+
+- Submitted AutoResolve to the Solana Perps and Prediction Markets hackathon on 2026-12-07 (PREDICT pm-AMM track): https://hackathons.solana.com/hackathons/perps-and-prediction-markets/projects/d484bab8-3326-496c-aa56-820524d6ea25
