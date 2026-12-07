@@ -7,7 +7,7 @@
 **Live app:** https://rahaman786mys.github.io/autoresolve/
 **Repo:** https://github.com/rahaman786mys/autoresolve
 **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json
-**Demo video:** https://rahaman786mys.github.io/autoresolve/demo.mp4
+**Demo video:** https://github.com/rahaman786mys/autoresolve/releases/download/demo-2026-12-07/demo.mp4
 **Screenshots:** `docs/hero.png`, `docs/markets.png`, `docs/trade.png`, `docs/receipt.png`, `docs/hedge.png`
 
 ## One-paragraph pitch
@@ -20,7 +20,8 @@ AutoResolve is a crypto-price prediction market on Solana where every market res
 - **Trading**: buy YES/NO with mUSDC through the pm-AMM; the app quotes from live probability, enforces a wide devnet guard, and shows fee, minimum received and expiry.
 - **Settlement**: a GitHub Actions keeper runs every 5 minutes, reads the Pyth `PriceUpdateV2` account, and resolves expired markets. The settlement log is committed to the repo and served by the app.
 - **Payouts**: winning tokens claim 1:1 for mUSDC. Losing tokens expire worthless.
-- **Receipts**: every settled market exposes a JSON receipt (winning side, Pyth price, confidence, publish time, resolver tx) plus an **on-chain verification** button that re-reads the market account and checks the receipt.
+- **Receipts**: every settled market exposes a JSON receipt (winning side, Pyth price, confidence, publish time, resolver tx) plus an **on-chain verification** button that re-reads the market account and checks the receipt. `npm run verify` re-checks the whole log in CI.
+- **Onboarding**: a pre-funded devnet gas pool plus the mUSDC faucet, so a judge can trade without a wallet extension or faucet hunt.
 - **Perp hedge**: a calculator sizes a NO position that offsets a long perp loss at the strike, using the live pm-AMM premium.
 - **Automation**: the daily workflow creates a fresh market series; the settlement workflow resolves it; Pages redeploys the app.
 
@@ -51,13 +52,14 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 
 ## Traction (devnet)
 
-- 13 markets created; 10 live at the time of writing.
+- 13 markets created; 8 live at the time of writing.
 - 620 mUSDC seeded across the series.
 - Real trades executed through the app (builder YES/NO positions, claims).
-- 3 markets auto-settled by Pyth:
+- 5 markets auto-settled by Pyth:
   - `SOL ≥ $61.68` → NO, Pyth $61.31 ([tx](https://explorer.solana.com/tx/58ycRAogroLJ3cjnS2VvExXbU99gTq53VKVe4aNTqh74UpBaQSBcQM4wi79kJeBqJ8ZuDtCiNknrvdVXLL8q22r4?cluster=devnet))
   - `SOL ≥ $61.27` → NO, Pyth $61.05 ([tx](https://explorer.solana.com/tx/28vQWoQ34fMmMmkkZPPeczyi375hvzrKNpApB2pP9zNULBmLr8Dwo5tA7qgjP8CtvYaGvjXgQ3uUDzvQm8Psa8wE?cluster=devnet))
   - `SOL ≥ $62.29` → NO, Pyth $61.02 ([tx](https://explorer.solana.com/tx/2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n?cluster=devnet)) — resolved by the **GitHub Actions keeper**, not a local script.
+  - `SOL ≥ $61.31` → NO, Pyth $61.05; `SOL ≥ $61.92` → NO, Pyth $61.20. All five pass `npm run verify` against devnet in CI.
 - A winning NO position claimed 10.97 mUSDC on-chain ([tx](https://explorer.solana.com/tx/43MM7jeepGNkrewiwoKUqEG23e8GTLCKnRr3PYqP4w2x5mHf3ifaiuCNJMNK2PgzTYhg44c38jzpFn5iiydn9NP8?cluster=devnet)).
 
 ## Demo script (video)
@@ -78,7 +80,8 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 
 ## Roadmap
 
-- **Resolution hardening**: optimistic dispute window, multisig/DAO resolver, Pyth benchmark/EMA price at the exact expiry second.
+- **Resolution hardening**: optimistic dispute window, multisig/DAO resolver, Pyth benchmark/EMA price at the exact expiry second (the MVP resolves from the first Pyth update observed at/after expiry, with a stale-price guard; CI cron is ≤5 min).
+- **Quotes**: exact swap simulation is live; keep a fallback estimate only when simulation cannot run.
 - **Permissionless market creation**: user-proposed markets with a resolution bond; AutoResolve as a resolution layer for third-party pm-AMM markets.
 - **More assets and structures**: multi-outcome crypto ranges, more Pyth feeds, perps-hedged binaries.
 - **Liquidity**: auto-roll LP from resolved markets into the next series; LP analytics.
