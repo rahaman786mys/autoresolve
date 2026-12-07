@@ -1553,7 +1553,7 @@ function ReceiptModal({
           parsed.asset === meta.asset &&
             parsed.comparator === meta.comparator &&
             Math.abs(parsed.strike - meta.strike) < 0.005 &&
-            Math.abs(parsed.endTs - meta.endTs) <= 2,
+            Math.abs(parsed.endTs - meta.endTs) <= 15,
         );
       }
       if (record) {

@@ -52,10 +52,10 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 
 ## Traction (devnet)
 
-- 13 markets created; 8 live at the time of writing.
+- 21 markets created; 13 live at the time of writing.
 - 620 mUSDC seeded across the series.
 - Real trades executed through the app (builder YES/NO positions, claims).
-- 5 markets auto-settled by Pyth:
+- 8 markets auto-settled by Pyth (5 NO, 3 YES):
   - `SOL ≥ $61.68` → NO, Pyth $61.31 ([tx](https://explorer.solana.com/tx/58ycRAogroLJ3cjnS2VvExXbU99gTq53VKVe4aNTqh74UpBaQSBcQM4wi79kJeBqJ8ZuDtCiNknrvdVXLL8q22r4?cluster=devnet))
   - `SOL ≥ $61.27` → NO, Pyth $61.05 ([tx](https://explorer.solana.com/tx/28vQWoQ34fMmMmkkZPPeczyi375hvzrKNpApB2pP9zNULBmLr8Dwo5tA7qgjP8CtvYaGvjXgQ3uUDzvQm8Psa8wE?cluster=devnet))
   - `SOL ≥ $62.29` → NO, Pyth $61.02 ([tx](https://explorer.solana.com/tx/2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n?cluster=devnet)) — resolved by the **GitHub Actions keeper**, not a local script.

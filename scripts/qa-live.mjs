@@ -1,0 +1,15 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const errors = [];
+page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 160)); });
+page.on("pageerror", (e) => errors.push("PAGEERROR " + String(e).slice(0, 160)));
+await page.goto("https://rahaman786mys.github.io/autoresolve/", { waitUntil: "networkidle" });
+await page.waitForTimeout(14000);
+console.log("WALLET", (await page.locator(".wallet-pill").innerText()).replace(/\n/g, " "));
+console.log("PROOF", (await page.locator(".proof-strip").innerText()).replace(/\n/g, " | "));
+console.log("TAPE", (await page.locator(".settle-tape").innerText()).replace(/\n/g, " | ").slice(0, 200));
+console.log("LIVE CARDS", await page.locator(".market-card:not(.is-resolved)").count());
+console.log("SETTLED CARDS", await page.locator(".market-card.is-resolved").count());
+console.log("ERRORS", errors.slice(0, 4));
+await browser.close();

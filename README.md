@@ -51,6 +51,10 @@ Everything in this repo was written during the hackathon:
 - **GitHub Actions**: Pages deployment, a five-minute settlement cron with a **stale-price guard**, a settlement verifier (`npm run verify`, 5/5 pass), and a daily market-series creator. The keeper commits `public/resolutions.json`, so the site’s settlement log is the on-chain history.
 - **Pyth decoder** (`src/lib/pyth.ts`): reads the on-chain `PriceUpdateV2` account directly (no API key, no off-chain oracle dependency).
 
+### Why pm-AMM
+
+Paradigm's dynamic pm-AMM is built for exactly this market shape: its effective liquidity scales as `L_eff = L_0 · √(T − t)`, so the curve tightens as expiry approaches instead of leaving LPs exposed to a late drain. A binary market has one YES/NO pair and a continuous counterparty; there is no resting seller requirement, and the 2% USDC-leg fee is visible on every ticket. The market creator (AutoResolve) earns half of that fee, which funds the keeper and the seed budget.
+
 ## How it works
 
 ```
@@ -82,10 +86,13 @@ The keeper derives the Pyth push-oracle price-feed PDA from the feed ID and read
 
 ## Live automation
 
-**13 markets created, 8 live, 620 mUSDC seeded, 5 auto-settled by Pyth.** Every settlement was resolved by the GitHub Actions keeper and re-checked against devnet by `npm run verify`:
+**21 markets created, 13 live, 750 mUSDC seeded, 8 auto-settled by Pyth (5 NO, 3 YES).** Every settlement was resolved by the GitHub Actions keeper and re-checked against devnet by `npm run verify`:
 
 | Market | Outcome | Pyth at settlement | Resolver tx |
 | --- | --- | --- | --- |
+| `ETH >= $1417.73` | YES | $1429.33 | [`5XjrzvESBN…`](https://explorer.solana.com/tx/5XjrzvESBND2KB2arVUk1QXLKLs1hsirAHUbsQYRKnow294dM8TRyNFeYnAD1N9M5RtRAcHKHgQdahrAhfEYHMmv?cluster=devnet) |
+| `BTC >= $45903.25` | YES | $46174.04 | [`28YMGV6cZH…`](https://explorer.solana.com/tx/28YMGV6cZH1vW8Estv4DAtJJfmE1TinTNaXrrNxBiir8hzA9TRnTR84gz6mL6iNpN5BvSvy2w2Y1LeMgomhr6xx2?cluster=devnet) |
+| `SOL >= $60.32` | YES | $60.67 | [`4V8hbPVG9i…`](https://explorer.solana.com/tx/4V8hbPVG9iuGjvT5nymBx5in1WWzkHDezJpF5qfJKn837aaYRxgZ5RqJQmVbnkYKa3T8gJjME61xR7u2grM4EXZT?cluster=devnet) |
 | `SOL >= $61.92` | NO | $61.1977 | [`2Y2EVcf882…`](https://explorer.solana.com/tx/2Y2EVcf882BU8xQ72Um6ARsJMfwKDwqyk9jW3neXvRvBFk6xEsNSz5TdjmaHwXEiwBzx8JcNiu8J7mC71u3Cuek2?cluster=devnet) |
 | `SOL >= $61.31` | NO | $61.0527 | [`3DPyk3Lu9F…`](https://explorer.solana.com/tx/3DPyk3Lu9FjudTLb43iQBxpiUp73DjXiR9Cj9xRMSiPiKvXRRk5TEbmdqvx5UWDL145AgA9JGYzM1MRRKjk3DeoC?cluster=devnet) |
 | `SOL >= $62.29` | NO | $61.0236 | [`2zYFhKxD6y…`](https://explorer.solana.com/tx/2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n?cluster=devnet) |
