@@ -86,11 +86,11 @@ The keeper derives the Pyth push-oracle price-feed PDA from the feed ID and read
 
 | Market | Outcome | Pyth at settlement | Resolver tx |
 | --- | --- | --- | --- |
-| `SOL ≥ $61.31` | NO | $61.05 | `3DPyk3Lu9Fju…` |
-| `SOL ≥ $61.68` | NO | $61.31 | `58ycRAogroLJ…` |
-| `SOL ≥ $61.27` | NO | $61.05 | `28vQWoQ34fMm…` |
-| `SOL ≥ $62.29` | NO | $61.02 | `2zYFhKxD6y7Z…` |
-| `SOL ≥ $61.92` | NO | $61.20 | `2Y2EVcf882BU…` |
+| `SOL >= $61.92` | NO | $61.1977 | [`2Y2EVcf882…`](https://explorer.solana.com/tx/2Y2EVcf882BU8xQ72Um6ARsJMfwKDwqyk9jW3neXvRvBFk6xEsNSz5TdjmaHwXEiwBzx8JcNiu8J7mC71u3Cuek2?cluster=devnet) |
+| `SOL >= $61.31` | NO | $61.0527 | [`3DPyk3Lu9F…`](https://explorer.solana.com/tx/3DPyk3Lu9FjudTLb43iQBxpiUp73DjXiR9Cj9xRMSiPiKvXRRk5TEbmdqvx5UWDL145AgA9JGYzM1MRRKjk3DeoC?cluster=devnet) |
+| `SOL >= $62.29` | NO | $61.0236 | [`2zYFhKxD6y…`](https://explorer.solana.com/tx/2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n?cluster=devnet) |
+| `SOL >= $61.27` | NO | $61.0506 | [`28vQWoQ34f…`](https://explorer.solana.com/tx/28vQWoQ34fMmMmkkZPPeczyi375hvzrKNpApB2pP9zNULBmLr8Dwo5tA7qgjP8CtvYaGvjXgQ3uUDzvQm8Psa8wE?cluster=devnet) |
+| `SOL >= $61.68` | NO | $61.3105 | [`58ycRAogro…`](https://explorer.solana.com/tx/58ycRAogroLJ3cjnS2VvExXbU99gTq53VKVe4aNTqh74UpBaQSBcQM4wi79kJeBqJ8ZuDtCiNknrvdVXLL8q22r4?cluster=devnet) |
 
 The full log is at [`public/resolutions.json`](public/resolutions.json); exact explorer links are in the app's **Settlement log** and receipts.
 

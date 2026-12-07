@@ -275,7 +275,10 @@ export default function App() {
         const res = await fetch(`${import.meta.env.BASE_URL}burners.json?ts=${Date.now()}`);
         if (!res.ok) return;
         const pool = (await res.json()) as { address: string; secret: number[] }[];
-        for (const entry of Array.isArray(pool) ? pool : []) {
+        const list = Array.isArray(pool) ? pool : [];
+        const start = Math.floor(Math.random() * Math.max(list.length, 1));
+        for (let offset = 0; offset < list.length; offset++) {
+          const entry = list[(start + offset) % list.length];
           try {
             const kp = Keypair.fromSecretKey(Uint8Array.from(entry.secret));
             const bal = await connection.getBalance(kp.publicKey);
