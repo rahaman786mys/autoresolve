@@ -86,7 +86,7 @@ The keeper derives the Pyth push-oracle price-feed PDA from the feed ID and read
 
 ## Live automation
 
-**29 markets created, 14 live at the time of writing, 890 mUSDC seeded, 15 auto-settled by Pyth (11 NO, 4 YES).** On-chain traction at the last stats refresh: **6 unique non-operator wallets** (operator and demo pool excluded; includes app QA wallets), **6 swaps**, **30 mUSDC volume**, **0.60 mUSDC estimated pm-AMM fees**; every settlement is re-checked by `npm run verify`. The continuous keeper settled the latest BTC and SOL 15-minute and 1-hour markets **18–34 s after expiry** (recent median: **22 s Pyth print, 35 s resolver tx**); ETH waited 268 s for a late devnet feed update, and the keeper refuses a pre-expiry print. Every settlement was produced by the operator keeper (local during bring-up, GitHub Actions afterward):
+**29 markets created, 14 live at the time of writing, 890 mUSDC seeded, 15 auto-settled by Pyth (10 NO, 5 YES).** On-chain traction at the last stats refresh: **6 unique non-operator wallets** (operator and demo pool excluded; includes app QA wallets), **6 swaps**, **30 mUSDC volume**, **0.60 mUSDC estimated pm-AMM fees**; every settlement is re-checked by `npm run verify`. The continuous keeper settled the latest BTC and SOL 15-minute and 1-hour markets **18–34 s after expiry** (recent median: **22 s Pyth print, 35 s resolver tx**); ETH waited 268 s for a late devnet feed update, and the keeper refuses a pre-expiry print. Every settlement was produced by the operator keeper (local during bring-up, GitHub Actions afterward):
 
 | Market | Outcome | Pyth at settlement | Resolver tx |
 | --- | --- | --- | --- |

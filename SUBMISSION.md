@@ -58,7 +58,7 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 - 29 markets created; 14 live at the time of writing.
 - 890 mUSDC seeded across the series.
 - Real trades executed through the app: 6 unique non-operator wallets (includes app QA wallets), 6 swaps, 30 mUSDC volume, 0.60 mUSDC estimated pm-AMM fees (operator and demo pool excluded).
-- 15 markets auto-settled by Pyth (11 NO, 4 YES), all re-checked by `npm run verify`; recent median latency: **22 s Pyth print, 35 s resolver tx**:
+- 15 markets auto-settled by Pyth (10 NO, 5 YES), all re-checked by `npm run verify`; recent median latency: **22 s Pyth print, 35 s resolver tx**:
   - `BTC ≤ $46897.72` → NO, Pyth $46957.78 ([tx](https://explorer.solana.com/tx/gxQdVy6wRPWpGLsd14Z1NQXd6H2rKkEkY8VJAhYAENP9VE9ppc4PXprWdX8kthPXabXFPhCtHzNcCLyUhs7znav?cluster=devnet)) — settled 18 s after expiry.
   - `SOL ≥ $61.91` → NO, Pyth $61.4924 ([tx](https://explorer.solana.com/tx/5WFMiBNkdtb6ceidAcQRgWWM2tCRPFwwdaUErVv5rVHMWxx2X1hFyrsqQasPYqn63LA4ZV5f57XRmEm76WAgJtiM?cluster=devnet)) — settled 20 s after expiry.
   - `ETH ≥ $1457.96` → NO, Pyth $1454.48 ([tx](https://explorer.solana.com/tx/4RhNhir65KWqz9B9gvJiSoNbKMf7BLFR39idiK6HJywZhX6rkPgPPrvgB3UdUpQ4JjCNopYcqRLHk67zAimncayd?cluster=devnet)) — the ETH feed published 268 s late; the keeper waited instead of using a pre-expiry print.
