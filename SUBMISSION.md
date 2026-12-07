@@ -12,13 +12,13 @@
 
 ## One-paragraph pitch
 
-AutoResolve is a crypto-price prediction market on Solana where every market resolves on-chain from Pyth at expiry. Liquidity, trading and payouts use PREDICT's pm-AMM; settlement uses the Pyth SOL/USD, BTC/USD and ETH/USD price accounts read directly from Solana. There is no resolution committee and no operator deciding who won: an open-source keeper compares the on-chain Pyth price to the market's strike and submits `resolveMarket`, and winners redeem 1 mUSDC per token. The app ships a one-click burner, live probability sparklines, settlement receipts with a **Verify on-chain** check, and a daily market series.
+AutoResolve is a crypto-price prediction market on Solana where every market resolves on-chain from Pyth at expiry. Liquidity, trading and payouts use PREDICT's pm-AMM; settlement uses the Pyth SOL/USD, BTC/USD and ETH/USD price accounts read directly from Solana. No committee and no discretionary call: an open-source keeper applies the market's fixed rule to the on-chain Pyth print and submits `resolveMarket`, so anyone can recompute the outcome from the market name, the Pyth account and the transaction. Winners redeem 1 mUSDC per token. The app ships a one-click burner, exact swap quotes, live probability sparklines, settlement receipts with a **Verify on-chain** check, and a rolling market series.
 
 ## What it does
 
 - **Markets**: `ASSET ≥/≤ STRIKE @ EXPIRY` at 10-minute, 1-hour, 24-hour and multi-day horizons, seeded with pm-AMM liquidity.
-- **Trading**: buy YES/NO with mUSDC through the pm-AMM; the app quotes from live probability, enforces a wide devnet guard, and shows fee, minimum received and expiry.
-- **Settlement**: a GitHub Actions keeper runs every 5 minutes, reads the Pyth `PriceUpdateV2` account, and resolves expired markets. The settlement log is committed to the repo and served by the app.
+- **Trading**: buy YES/NO with mUSDC through the pm-AMM; the app simulates the exact swap against the live market, then shows the fill, 2% fee, minimum received and expiry.
+- **Settlement**: a continuous GitHub Actions keeper polls Pyth every 30 seconds, reads the `PriceUpdateV2` account, and resolves expired markets. The settlement log is committed to the repo and served by the app.
 - **Payouts**: winning tokens claim 1:1 for mUSDC. Losing tokens expire worthless.
 - **Receipts**: every settled market exposes a JSON receipt (winning side, Pyth price, confidence, publish time, resolver tx) plus an **on-chain verification** button that re-reads the market account and checks the receipt. `npm run verify` re-checks the whole log in CI.
 - **Onboarding**: a pre-funded devnet gas pool plus the mUSDC faucet, so a judge can trade without a wallet extension or faucet hunt.
@@ -46,9 +46,9 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 - React/Vite consumer app with burner wallet, faucet, trading, portfolio, claims, sparklines, receipts.
 - Pyth on-chain decoder (manual `PriceUpdateV2` parsing, no receiver SDK in the bundle).
 - Market creator and settlement keeper (Node, CommonJS).
-- GitHub Actions: Pages deploy, 5-minute settlement cron, daily market series.
+- GitHub Actions: Pages deploy, continuous settlement keeper, daily market series.
 - Settlement receipt format + on-chain verification.
-- This repo, the devnet markets, the live trades and the first two auto-settlements.
+- This repo, the devnet market series, the live trades and the auto-settlements.
 
 ## Traction (devnet)
 
@@ -73,14 +73,14 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 
 ## Judge instructions (devnet)
 
-- The app auto-creates a burner wallet in the browser.
+- The app auto-creates a burner and funds it from a pre-funded devnet gas pool on first load; no wallet extension needed.
 - Click **Get 1,000 test USDC** for mUSDC.
-- Devnet SOL is needed for transaction fees. Get it from https://faucet.solana.com (GitHub login) and send ~0.02 SOL to the burner, or paste a funded devnet key in **Use an existing devnet wallet**.
-- The shared mUSDC faucet currently has no SOL drip; that is why the app shows the gas banner.
+- Buy YES or NO, watch the quote, then open a settled market's **Receipt** and hit **Verify on-chain**.
+- If the gas pool is empty, get devnet SOL at https://faucet.solana.com and send ~0.02 SOL to the burner, or paste a funded devnet key under **Use an existing devnet wallet**.
 
 ## Roadmap
 
-- **Resolution hardening**: optimistic dispute window, multisig/DAO resolver, Pyth benchmark/EMA price at the exact expiry second (the MVP resolves from the first Pyth update observed at/after expiry, with a stale-price guard; CI cron is best-effort (observed 54–429 s)).
+- **Resolution hardening**: optimistic dispute window, multisig/DAO resolver, Pyth benchmark/EMA price at the exact expiry second (the MVP uses the first Pyth update observed at/after expiry with a stale-price guard; the continuous keeper polls every 30 seconds).
 - **Quotes**: exact swap simulation is live; keep a fallback estimate only when simulation cannot run.
 - **Permissionless market creation**: user-proposed markets with a resolution bond; AutoResolve as a resolution layer for third-party pm-AMM markets.
 - **More assets and structures**: multi-outcome crypto ranges, more Pyth feeds, perps-hedged binaries.

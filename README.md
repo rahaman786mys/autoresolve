@@ -10,7 +10,7 @@ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026). CI and
 - **Repo:** https://github.com/rahaman786mys/autoresolve
 - **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json
 - **Demo video:** [36-second product tour](https://github.com/rahaman786mys/autoresolve/releases/download/demo-2026-12-07/demo.mp4) · [inline on the app](https://rahaman786mys.github.io/autoresolve/demo.mp4)
-- **Settlements verified against chain:** 5/5 by `npm run verify` in CI
+- **Settlements verified against chain:** every receipt is re-checked by `npm run verify` in CI
 - **Program:** pm-AMM `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (devnet)
 - **Settlement source:** Pyth SOL/USD, BTC/USD, ETH/USD price accounts on Solana
 
@@ -18,10 +18,10 @@ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026). CI and
 
 ## Try it in 60 seconds
 
-1. Open https://rahaman786mys.github.io/autoresolve/. The app auto-creates a burner and, if this browser has no gas, loads one of the pre-funded **demo burners** (`public/burners.json`, devnet only).
+1. Open https://rahaman786mys.github.io/autoresolve/. The app auto-creates a fresh burner and funds it from the pre-funded **demo gas pool** (`public/burners.json`, devnet only) on first use.
 2. Click **Get 1,000 test USDC** (mUSDC faucet).
 3. Pick a live `SOL/BTC/ETH ≥ or ≤ strike` market and buy YES or NO. The quote is **simulated against the live pm-AMM account**; the on-chain `minOut` is 1% below the simulated fill.
-4. At expiry, the GitHub Actions keeper reads Pyth and calls `resolveMarket`. Winners claim 1 mUSDC per token; every settlement has a receipt with **Verify on-chain**.
+4. At expiry, the continuous GitHub Actions keeper polls Pyth every 30 seconds and calls `resolveMarket`. Winners claim 1 mUSDC per token; every settlement has a receipt with **Verify on-chain**.
 
 If the demo burner pool is empty, get devnet SOL at https://faucet.solana.com and send ~0.02 SOL to the address in the app, or import a funded devnet key under **Use an existing devnet wallet**. The pool is refilled daily by `.github/workflows/refill.yml`.
 
@@ -31,7 +31,7 @@ Prediction markets live or die on resolution. The pm-AMM is a strong liquidity p
 
 AutoResolve turns that weakness into the product:
 
-1. **A market series, not a one-off.** The operator seeds a rolling set of `ASSET ≥/≤ STRIKE @ EXPIRY` markets at 10 minutes, 1 hour, 24 hours and multi-day horizons.
+1. **A market series, not a one-off.** The operator seeds a rolling set of `ASSET ≥/≤ STRIKE @ EXPIRY` markets at 15 minutes, 1 hour, 24 hours and 72-hour horizons.
 2. **Pyth is the referee.** At expiry, an open-source keeper reads the Pyth price account on Solana and calls `resolveMarket(yes|no)` with the winning side.
 3. **The app closes the loop.** Anyone can trade YES/NO with a one-click burner, watch the probability move, and claim 1 mUSDC per winning token after settlement.
 
@@ -48,7 +48,7 @@ Everything in this repo was written during the hackathon:
 - **Settlement keeper** (`keeper/resolve.cjs`): reads `public/markets.json`, checks expiry, reads the Pyth price account, resolves the market on-chain, appends the settlement record.
 - **Settlement receipts**: every resolved market exposes a JSON receipt (winning side, Pyth price, confidence, publish time, resolver tx) and a one-click **Verify on-chain** check that re-reads the market account and confirms the outcome matches.
 - **Market creator** (`keeper/create-markets.cjs`): idempotent seeding of the market series from the operator wallet.
-- **GitHub Actions**: Pages deployment, a five-minute settlement cron with a **stale-price guard**, a settlement verifier (`npm run verify`, 5/5 pass), and a daily market-series creator. The keeper commits `public/resolutions.json`, so the site’s settlement log is the on-chain history.
+- **GitHub Actions**: Pages deployment, a **continuous 30-second settlement keeper** with a stale-price guard, a settlement verifier (`npm run verify`), and a daily market-series creator. The keeper commits `public/resolutions.json`, so the site’s settlement log is the on-chain history.
 - **Pyth decoder** (`src/lib/pyth.ts`): reads the on-chain `PriceUpdateV2` account directly (no API key, no off-chain oracle dependency).
 
 ### Why pm-AMM
@@ -105,6 +105,7 @@ The full log is at [`public/resolutions.json`](public/resolutions.json); exact e
 
 ```bash
 npm install
+cp .env.example .env   # optional: RPC / local keeper settings
 npm run dev          # http://localhost:5173
 ```
 
@@ -149,12 +150,12 @@ Environment variables for CI:
 ## Settlement policy (MVP)
 
 - The market creator is the pm-AMM resolution authority. AutoResolve runs that authority as an automated keeper.
-- The keeper settles from the **first Pyth update observed at or after expiry**. A print that predates expiry, or a feed older than 10 minutes at execution, is rejected and retried on the next run (`keeper/decide.cjs`, unit-tested).
-- CI runs on a best-effort 5-minute cron (observed 54–429 s of lag; the settlement receipt records `publishTime` and `resolvedAt`). Exact-at-expiry benchmark/EMA settlement is on the roadmap.
+- The keeper settles from the **first Pyth update observed at or after expiry**. A print that predates expiry, or a feed older than 10 minutes at execution, is rejected and retried on the next tick (`keeper/decide.cjs`, unit-tested).
+- The keeper runs continuously in GitHub Actions (30-second poll, self-chaining job), so the observed post-expiry window is small. The first settlements ran on a 5-minute cron with 45–826 s of lag; every receipt records `publishTime` and `resolvedAt`. Exact-at-expiry benchmark/EMA settlement is on the roadmap.
 - The receipt and settlement log show the exact Pyth price, confidence, publish time and resolver tx.
 - Trades quote by **simulating the swap against the live pm-AMM account**; the on-chain `minOut` is 1% below the simulated output. If simulation cannot run, the UI falls back to a spot estimate with a wide guard and labels it.
 - The 2% pm-AMM fee on the USDC leg is disclosed in the trade drawer.
-- `npm run verify` re-reads every settlement from chain (market resolved, winning side, tx success, publish time ≥ expiry) and runs in CI; the last run verified 5/5.
+- `npm run verify` re-reads every settlement from chain (market resolved, winning side, tx success, publish time ≥ expiry) and runs in CI on every push and settlement.
 
 ### Demo burners
 

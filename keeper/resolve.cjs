@@ -12,7 +12,7 @@
  */
 const { Connection } = require("@solana/web3.js");
 const { RPC, loadBuilder, getClient, readJson, writeJson, fetchPythPrice, MARKETS_FILE, RESOLUTIONS_FILE } = require("./common.cjs");
-const { decideSide, isFresh } = require("./decide.cjs");
+const { decideSide, isFresh, parseName } = require("./decide.cjs");
 
 async function main() {
   const builder = loadBuilder();
@@ -31,25 +31,37 @@ async function main() {
       if (!account) continue;
       if (account.resolved) continue;
 
-      const pyth = await fetchPythPrice(connection, meta.asset);
-      if (!isFresh(pyth.publishTime, meta.endTs, Math.floor(Date.now() / 1000))) {
+      // The on-chain name is the source of truth. markets.json can drift by a
+      // few seconds (clock at creation); settling on its endTs could accept a
+      // pre-expiry Pyth print. Re-derive the terms before deciding.
+      const chainName = Buffer.from(account.name || []).toString("utf8").replace(/\0+$/g, "").trim();
+      const terms = parseName(chainName);
+      if (!terms) {
+        console.error(`skip ${meta.pda}: cannot parse on-chain name (${chainName || "empty"})`);
+        continue;
+      }
+      const nowTs = Math.floor(Date.now() / 1000);
+      if (terms.endTs > nowTs - 5) continue;
+
+      const pyth = await fetchPythPrice(connection, terms.asset);
+      if (!isFresh(pyth.publishTime, terms.endTs, Math.floor(Date.now() / 1000))) {
         console.log(
-          `skip ${meta.pda}: Pyth update ${pyth.publishTime} is pre-expiry (${meta.endTs}) or stale; retrying next run`,
+          `skip ${meta.pda}: Pyth update ${pyth.publishTime} is pre-expiry (${terms.endTs}) or stale; retrying next tick`,
         );
         continue;
       }
-      const side = decideSide(meta.comparator, meta.strike, pyth.price);
+      const side = decideSide(terms.comparator, terms.strike, pyth.price);
 
       console.log(
-        `resolving ${meta.asset}${meta.comparator}${meta.strike} @ ${meta.endTs} with Pyth $${pyth.price.toFixed(2)} (published ${pyth.publishTime}) -> ${side.toUpperCase()}`,
+        `resolving ${terms.asset}${terms.comparator}${terms.strike} @ ${terms.endTs} with Pyth $${pyth.price.toFixed(2)} (published ${pyth.publishTime}) -> ${side.toUpperCase()}`,
       );
       const signature = await client.send.resolveMarket(meta.pda, side);
       resolutions.unshift({
         pda: meta.pda,
-        asset: meta.asset,
-        strike: meta.strike,
-        comparator: meta.comparator,
-        endTs: meta.endTs,
+        asset: terms.asset,
+        strike: terms.strike,
+        comparator: terms.comparator,
+        endTs: terms.endTs,
         side: side.toUpperCase(),
         price: Number(pyth.price.toFixed(4)),
         conf: Number(pyth.conf.toFixed(4)),

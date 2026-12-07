@@ -1573,6 +1573,10 @@ function ReceiptModal({
         });
         push("Resolver transaction succeeded", !!tx && !tx.meta?.err);
         push(
+          "Resolver tx after expiry",
+          !!tx?.blockTime && tx.blockTime >= (parsed?.endTs ?? meta.endTs),
+        );
+        push(
           "Pyth print at or after expiry",
           record.publishTime != null && record.publishTime >= (parsed?.endTs ?? meta.endTs),
         );
