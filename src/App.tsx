@@ -862,7 +862,7 @@ export default function App() {
               <p>Reading the market manifest and pm-AMM accounts.</p>
             </div>
           )}
-          {loaded && liveViews.length === 0 && (
+          {loaded && openViews.length === 0 && (
             <div className="empty">
               <strong>No live markets right now.</strong>
               <p>A new balanced series is seeded daily; check back shortly.</p>

@@ -46,7 +46,7 @@ All of it. The repo was created during the hackathon and contains the full app, 
 
 ## Traction
 
-- 29 markets created (14 live at the time of writing), 890 mUSDC seeded; 15 settlements (11 NO, 4 YES); 6 unique non-operator wallets; 6 swaps; 30 mUSDC volume; 0.60 mUSDC estimated fees (operator/demo excluded).
+- 29 markets created (14 live at the time of writing), 890 mUSDC seeded; 15 settlements (11 NO, 4 YES); 6 unique non-operator wallets (includes app QA wallets); 6 swaps; 30 mUSDC volume; 0.60 mUSDC estimated fees (operator/demo excluded).
 - Real YES/NO trades through the app.
 - The latest BTC and SOL 15-minute and 1-hour markets settled 18–34 s after expiry (recent median: 22 s Pyth print, 35 s resolver tx); ETH waited 268 s for a post-expiry feed update instead of using a pre-expiry print.
 - A winning NO position claimed 10.97 mUSDC on-chain.
