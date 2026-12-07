@@ -364,7 +364,7 @@ export default function App() {
     () => Object.values(views).sort((a, b) => a.meta.endTs - b.meta.endTs),
     [views],
   );
-  const openViews = liveViews.filter((v) => v.state && !v.state.resolved && v.meta.endTs > now);
+  const openViews = liveViews.filter((v) => v.state && !v.state.resolved);
   const resolvedViews = liveViews.filter((v) => v.state?.resolved);
   const selectedView = selected ? views[selected.pda] : undefined;
   const amountRaw = useMemo(() => {
@@ -767,7 +767,10 @@ export default function App() {
             <div className="hero-card-foot">
               <span>Next settlement</span>
               <strong>
-                {openViews[0] ? `${openViews[0].meta.asset} · ${formatCountdown(openViews[0].meta.endTs, now)}` : "—"}
+                {(() => {
+                  const next = openViews.find((v) => v.meta.endTs > now) ?? openViews[0];
+                  return next ? `${next.meta.asset} · ${formatCountdown(next.meta.endTs, now)}` : "—";
+                })()}
               </strong>
             </div>
           </div>
@@ -1320,7 +1323,11 @@ function MarketCard({
         {meta.asset} {meta.comparator} ${meta.strike.toFixed(2)}
       </h3>
       <p className="market-expiry">
-        {resolved ? `Settled ${fmtDate(meta.endTs)}` : `Expires ${fmtDate(meta.endTs)} · ${formatCountdown(meta.endTs, now)} left`}
+        {resolved
+          ? `Settled ${fmtDate(meta.endTs)}`
+          : ended
+            ? `Expired ${fmtDate(meta.endTs)} · awaiting Pyth update`
+            : `Expires ${fmtDate(meta.endTs)} · ${formatCountdown(meta.endTs, now)} left`}
         {price && !resolved && (
           <span className="strike-distance">
             {" "}
