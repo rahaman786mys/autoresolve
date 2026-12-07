@@ -760,7 +760,7 @@ export default function App() {
                 <span className="step-num">3</span>
                 <div>
                   <strong>resolveMarket()</strong>
-                  <p>Winning side settles. Winners claim 1 USDC per token.</p>
+                  <p>Winning side settles. Winners claim 1 mUSDC per token.</p>
                 </div>
               </div>
             </div>

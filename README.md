@@ -153,7 +153,7 @@ Environment variables for CI:
 
 - The market creator is the pm-AMM resolution authority. AutoResolve runs that authority as an automated keeper.
 - The keeper settles from the **first Pyth update observed at or after expiry**. A print that predates expiry, or a feed older than 10 minutes at execution, is rejected and retried on the next tick (`keeper/decide.cjs`, unit-tested).
-- The keeper runs continuously in GitHub Actions (30-second poll, self-chaining job), so the observed post-expiry window is small. The first settlements ran on a 5-minute cron with 45–826 s of lag; every receipt records `publishTime` and `resolvedAt`. Exact-at-expiry benchmark/EMA settlement is on the roadmap.
+- The keeper runs continuously in GitHub Actions (30-second poll, self-chaining job), so the post-expiry window is usually under a minute when the feed is current. The latest BTC and SOL 15-minute markets settled 22–34 s after expiry; ETH waited 268 s for a late devnet feed update. The first cron-era settlements took 45–845 s; every receipt records `publishTime` and `resolvedAt`. Exact-at-expiry benchmark/EMA settlement is on the roadmap.
 - The receipt and settlement log show the exact Pyth price, confidence, publish time and resolver tx.
 - Trades quote by **simulating the swap against the live pm-AMM account**; the on-chain `minOut` is 1% below the simulated output. If simulation cannot run, the UI falls back to a spot estimate with a wide guard and labels it.
 - The 2% pm-AMM fee on the USDC leg is disclosed in the trade drawer.
