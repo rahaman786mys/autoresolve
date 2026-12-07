@@ -13,7 +13,7 @@
 
 ## One-paragraph pitch
 
-AutoResolve is a crypto-price prediction market on Solana where every market resolves on-chain from Pyth at expiry. Liquidity, trading and payouts use PREDICT's pm-AMM; settlement uses the Pyth SOL/USD, BTC/USD and ETH/USD price accounts read directly from Solana. No committee and no discretionary call: an open-source keeper applies the market's fixed rule to the on-chain Pyth print and submits `resolveMarket`, so anyone can recompute the outcome from the market name, the Pyth account and the transaction. Winners redeem 1 mUSDC per token. The app ships a one-click burner, exact swap quotes, live probability sparklines, settlement receipts with a **Verify on-chain** check, and a rolling market series.
+AutoResolve is a crypto-price prediction market on Solana where every market resolves on-chain from Pyth at expiry. Liquidity, trading and payouts use PREDICT's pm-AMM; settlement uses the Pyth SOL/USD, BTC/USD and ETH/USD price accounts read directly from Solana. No committee and no discretionary call: an open-source keeper applies the market's fixed rule to the on-chain Pyth print and submits `resolveMarket`, so anyone can recompute the outcome from the market rule and the price recorded in the receipt, and verify the resolver transaction on-chain. Winners redeem 1 mUSDC per token. The app ships a one-click burner, exact swap quotes, live probability sparklines, settlement receipts with a **Verify on-chain** check, and a rolling market series.
 
 ## What it does
 

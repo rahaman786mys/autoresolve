@@ -2,7 +2,7 @@
 
 **Prediction markets that settle themselves.**
 
-AutoResolve is a crypto-price prediction market on Solana where every market settles on-chain from [Pyth](https://pyth.network) at expiry. The outcome is a deterministic function of the market name and the Pyth print, so anyone can recompute and audit it; the keeper holds the resolver key and its transaction is public. Liquidity and trading come from [PREDICT's pm-AMM](https://predict-pm-amm.dev), the paradigm-derived prediction-market AMM.
+AutoResolve is a crypto-price prediction market on Solana where every market settles on-chain from [Pyth](https://pyth.network) at expiry. The outcome is a deterministic function of the market rule and the Pyth print the keeper records, so anyone can recompute and audit it; the keeper holds the resolver key and its transaction is public. Liquidity and trading come from [PREDICT's pm-AMM](https://predict-pm-amm.dev), the paradigm-derived prediction-market AMM.
 
 Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026). CI and the keeper use Helius devnet RPC (hackathon sponsor).
 
@@ -154,6 +154,7 @@ Environment variables for CI:
 - The keeper settles from the **first Pyth update observed at or after expiry**. A print that predates expiry, or a feed older than 10 minutes at execution, is rejected and retried on the next tick (`keeper/decide.cjs`, unit-tested).
 - The keeper runs continuously in GitHub Actions (30-second poll, self-chaining job), so the post-expiry window is usually under a minute when the feed is current. The latest BTC and SOL 15-minute markets settled 22–34 s after expiry; ETH waited 268 s for a late devnet feed update. The first cron-era settlements took 45–845 s; every receipt records `publishTime` and `resolvedAt`. Exact-at-expiry benchmark/EMA settlement is on the roadmap.
 - The receipt and settlement log show the exact Pyth price, confidence, publish time and resolver tx.
+- `resolveMarket` carries only the winning side; the Pyth print is recorded in the receipt, not embedded in the tx. The tx proves who settled and when; the receipt records the inputs.
 - Trades quote by **simulating the swap against the live pm-AMM account**; the on-chain `minOut` is 1% below the simulated output. If simulation cannot run, the UI falls back to a spot estimate with a wide guard and labels it.
 - The 2% pm-AMM fee on the USDC leg is disclosed in the trade drawer.
 - `npm run verify` re-reads every settlement from chain (market resolved, winning side, tx success, publish time ≥ expiry) and runs in CI on every push and settlement.
