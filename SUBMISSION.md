@@ -17,7 +17,7 @@ AutoResolve is a crypto-price prediction market on Solana where every market res
 
 ## What it does
 
-- **Markets**: `ASSET ≥/≤ STRIKE @ EXPIRY` at 10-minute, 1-hour, 24-hour and multi-day horizons, seeded with pm-AMM liquidity.
+- **Markets**: `ASSET ≥/≤ STRIKE @ EXPIRY` at 15-minute, 1-hour, 24-hour and 72-hour horizons, seeded with pm-AMM liquidity.
 - **Trading**: buy YES/NO with mUSDC through the pm-AMM; the app simulates the exact swap against the live market, then shows the fill, 2% fee, minimum received and expiry.
 - **Settlement**: a continuous GitHub Actions keeper polls Pyth every 30 seconds, reads the `PriceUpdateV2` account, and resolves expired markets. The settlement log is committed to the repo and served by the app.
 - **Payouts**: winning tokens claim 1:1 for mUSDC. Losing tokens expire worthless.
