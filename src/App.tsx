@@ -426,12 +426,12 @@ export default function App() {
     () =>
       openViews
         .filter((v) => {
-          if (v.meta.asset !== hedgeAsset || !v.state) return false;
+          if (v.meta.asset !== hedgeAsset || !v.state || v.meta.endTs <= now) return false;
           const entry = Number.parseFloat(hedgeEntry) || hedgeSpot;
           return entry > v.meta.strike;
         })
         .sort((a, b) => b.meta.strike - a.meta.strike),
-    [openViews, hedgeAsset, hedgeEntry, hedgeSpot],
+    [openViews, hedgeAsset, hedgeEntry, hedgeSpot, now],
   );
   const hedgeMarket = hedgeCandidates[0] ?? null;
   const hedge = useMemo(() => {
