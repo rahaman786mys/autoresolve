@@ -55,7 +55,7 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 - 21 markets created; 13 live at the time of writing.
 - 620 mUSDC seeded across the series.
 - Real trades executed through the app (builder YES/NO positions, claims).
-- 8 markets auto-settled by Pyth (5 NO, 3 YES):
+- 8 markets auto-settled by Pyth (5 NO, 3 YES), all 8/8 verified:
   - `SOL ≥ $61.68` → NO, Pyth $61.31 ([tx](https://explorer.solana.com/tx/58ycRAogroLJ3cjnS2VvExXbU99gTq53VKVe4aNTqh74UpBaQSBcQM4wi79kJeBqJ8ZuDtCiNknrvdVXLL8q22r4?cluster=devnet))
   - `SOL ≥ $61.27` → NO, Pyth $61.05 ([tx](https://explorer.solana.com/tx/28vQWoQ34fMmMmkkZPPeczyi375hvzrKNpApB2pP9zNULBmLr8Dwo5tA7qgjP8CtvYaGvjXgQ3uUDzvQm8Psa8wE?cluster=devnet))
   - `SOL ≥ $62.29` → NO, Pyth $61.02 ([tx](https://explorer.solana.com/tx/2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n?cluster=devnet)) — resolved by the **GitHub Actions keeper**, not a local script.
@@ -80,7 +80,7 @@ Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, der
 
 ## Roadmap
 
-- **Resolution hardening**: optimistic dispute window, multisig/DAO resolver, Pyth benchmark/EMA price at the exact expiry second (the MVP resolves from the first Pyth update observed at/after expiry, with a stale-price guard; CI cron is ≤5 min).
+- **Resolution hardening**: optimistic dispute window, multisig/DAO resolver, Pyth benchmark/EMA price at the exact expiry second (the MVP resolves from the first Pyth update observed at/after expiry, with a stale-price guard; CI cron is best-effort (observed 54–429 s)).
 - **Quotes**: exact swap simulation is live; keep a fallback estimate only when simulation cannot run.
 - **Permissionless market creation**: user-proposed markets with a resolution bond; AutoResolve as a resolution layer for third-party pm-AMM markets.
 - **More assets and structures**: multi-outcome crypto ranges, more Pyth feeds, perps-hedged binaries.

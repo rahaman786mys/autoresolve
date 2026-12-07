@@ -9,7 +9,7 @@ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026). CI and
 - **App (devnet):** https://rahaman786mys.github.io/autoresolve/
 - **Repo:** https://github.com/rahaman786mys/autoresolve
 - **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json
-- **Demo video:** [34-second product tour](https://github.com/rahaman786mys/autoresolve/releases/download/demo-2026-12-07/demo.mp4) · [inline on the app](https://rahaman786mys.github.io/autoresolve/demo.mp4)
+- **Demo video:** [36-second product tour](https://github.com/rahaman786mys/autoresolve/releases/download/demo-2026-12-07/demo.mp4) · [inline on the app](https://rahaman786mys.github.io/autoresolve/demo.mp4)
 - **Settlements verified against chain:** 5/5 by `npm run verify` in CI
 - **Program:** pm-AMM `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (devnet)
 - **Settlement source:** Pyth SOL/USD, BTC/USD, ETH/USD price accounts on Solana
@@ -86,7 +86,7 @@ The keeper derives the Pyth push-oracle price-feed PDA from the feed ID and read
 
 ## Live automation
 
-**21 markets created, 13 live, 750 mUSDC seeded, 8 auto-settled by Pyth (5 NO, 3 YES).** Every settlement was resolved by the GitHub Actions keeper and re-checked against devnet by `npm run verify`:
+**21 markets created, 13 live, 750 mUSDC seeded, 8 auto-settled by Pyth (5 NO, 3 YES).** On-chain traction at the last stats refresh: **4 external wallets** (operator and demo pool excluded), **4 swaps**, **20 mUSDC volume**, **0.40 mUSDC estimated pm-AMM fees**, **8/8 settlements verified**, median settle lag **429 s** (CI cron is best-effort; the receipt shows the exact Pyth publish time). Every settlement was resolved by the GitHub Actions keeper and re-checked against devnet by `npm run verify`:
 
 | Market | Outcome | Pyth at settlement | Resolver tx |
 | --- | --- | --- | --- |
@@ -150,7 +150,7 @@ Environment variables for CI:
 
 - The market creator is the pm-AMM resolution authority. AutoResolve runs that authority as an automated keeper.
 - The keeper settles from the **first Pyth update observed at or after expiry**. A print that predates expiry, or a feed older than 10 minutes at execution, is rejected and retried on the next run (`keeper/decide.cjs`, unit-tested).
-- CI runs every 5 minutes (≤1 minute locally), so the settlement price can be up to one cron tick after expiry. Exact-at-expiry benchmark/EMA settlement is on the roadmap.
+- CI runs on a best-effort 5-minute cron (observed 54–429 s of lag; the settlement receipt records `publishTime` and `resolvedAt`). Exact-at-expiry benchmark/EMA settlement is on the roadmap.
 - The receipt and settlement log show the exact Pyth price, confidence, publish time and resolver tx.
 - Trades quote by **simulating the swap against the live pm-AMM account**; the on-chain `minOut` is 1% below the simulated output. If simulation cannot run, the UI falls back to a spot estimate with a wide guard and labels it.
 - The 2% pm-AMM fee on the USDC leg is disclosed in the trade drawer.
