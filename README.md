@@ -9,11 +9,21 @@ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026).
 - **App (devnet):** https://rahaman786mys.github.io/autoresolve/
 - **Repo:** https://github.com/rahaman786mys/autoresolve
 - **Settlement log:** https://rahaman786mys.github.io/autoresolve/resolutions.json
-- **Demo video:** [34-second product tour](docs/demo.mp4) ([WebM](docs/demo.webm))
+- **Demo video:** [34-second product tour](https://github.com/rahaman786mys/autoresolve/releases/download/demo-2026-12-07/demo.mp4) · [inline on the app](https://rahaman786mys.github.io/autoresolve/demo.mp4)
+- **Settlements verified against chain:** 5/5 by `npm run verify` in CI
 - **Program:** pm-AMM `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (devnet)
 - **Settlement source:** Pyth SOL/USD, BTC/USD, ETH/USD price accounts on Solana
 
 ![AutoResolve hero](docs/hero.png)
+
+## Try it in 60 seconds
+
+1. Open https://rahaman786mys.github.io/autoresolve/. The app auto-creates a burner and, if this browser has no gas, loads one of the pre-funded **demo burners** (`public/burners.json`, devnet only).
+2. Click **Get 1,000 test USDC** (mUSDC faucet).
+3. Pick a live `SOL/BTC/ETH ≥ or ≤ strike` market and buy YES or NO. The quote is **simulated against the live pm-AMM account**; the on-chain `minOut` is 1% below the simulated fill.
+4. At expiry, the GitHub Actions keeper reads Pyth and calls `resolveMarket`. Winners claim 1 mUSDC per token; every settlement has a receipt with **Verify on-chain**.
+
+If the demo burner pool is empty, get devnet SOL at https://faucet.solana.com and send ~0.02 SOL to the address in the app, or import a funded devnet key under **Use an existing devnet wallet**. The pool is refilled daily by `.github/workflows/refill.yml`.
 
 ## The wedge
 
@@ -33,12 +43,12 @@ The result is a market that behaves like a product, not a demo: it opens, trades
 
 Everything in this repo was written during the hackathon:
 
-- **Consumer app** (React + Vite): live market cards, probability bars, trade drawer with pm-AMM quotes and slippage bounds, portfolio, claims, Pyth price card, settlement log.
-- **Burner wallet UX**: an auto-generated devnet wallet stored in the browser, one-click mUSDC faucet, optional import of an existing devnet key. No wallet extension required to try it.
+- **Consumer app** (React + Vite): live market cards, probability sparklines, a trade drawer with **on-chain simulated pm-AMM quotes** and a 1% minimum, portfolio, claim history, Pyth price card, settlement log and perp-hedge calculator.
+- **Zero-friction onboarding**: an auto-generated browser burner, a **20-wallet pre-funded devnet gas pool** (`public/burners.json`) with a daily refill workflow, one-click mUSDC faucet, optional import of an existing devnet key. No wallet extension required.
 - **Settlement keeper** (`keeper/resolve.cjs`): reads `public/markets.json`, checks expiry, reads the Pyth price account, resolves the market on-chain, appends the settlement record.
 - **Settlement receipts**: every resolved market exposes a JSON receipt (winning side, Pyth price, confidence, publish time, resolver tx) and a one-click **Verify on-chain** check that re-reads the market account and confirms the outcome matches.
 - **Market creator** (`keeper/create-markets.cjs`): idempotent seeding of the market series from the operator wallet.
-- **GitHub Actions**: Pages deployment + a five-minute settlement cron. The keeper commits `public/resolutions.json`, so the site’s settlement log is the on-chain history.
+- **GitHub Actions**: Pages deployment, a five-minute settlement cron with a **stale-price guard**, a settlement verifier (`npm run verify`, 5/5 pass), and a daily market-series creator. The keeper commits `public/resolutions.json`, so the site’s settlement log is the on-chain history.
 - **Pyth decoder** (`src/lib/pyth.ts`): reads the on-chain `PriceUpdateV2` account directly (no API key, no off-chain oracle dependency).
 
 ## How it works
@@ -72,13 +82,17 @@ The keeper derives the Pyth push-oracle price-feed PDA from the feed ID and read
 
 ## Live automation
 
-Three markets have already been auto-settled by Pyth (all NO), including one resolved entirely by the GitHub Actions keeper:
+**13 markets created, 8 live, 620 mUSDC seeded, 5 auto-settled by Pyth.** Every settlement was resolved by the GitHub Actions keeper and re-checked against devnet by `npm run verify`:
 
-- `SOL ≥ $61.68` → NO, Pyth $61.31
-- `SOL ≥ $61.27` → NO, Pyth $61.05
-- `SOL ≥ $62.29` → NO, Pyth $61.02 — [settlement tx](https://explorer.solana.com/tx/2zYFhKxD6y7ZBQPQDnP7AzF8tRnia2yAP9oe5V11NKNgSpCw9bKpfA1PuGas4X1KYbGtMGcSWGNAkZHVh4zghe8n?cluster=devnet)
+| Market | Outcome | Pyth at settlement | Resolver tx |
+| --- | --- | --- | --- |
+| `SOL ≥ $61.31` | NO | $61.05 | `3DPyk3Lu9Fju…` |
+| `SOL ≥ $61.68` | NO | $61.31 | `58ycRAogroLJ…` |
+| `SOL ≥ $61.27` | NO | $61.05 | `28vQWoQ34fMm…` |
+| `SOL ≥ $62.29` | NO | $61.02 | `2zYFhKxD6y7Z…` |
+| `SOL ≥ $61.92` | NO | $61.20 | `2Y2EVcf882BU…` |
 
-The full log is at [`public/resolutions.json`](public/resolutions.json).
+The full log is at [`public/resolutions.json`](public/resolutions.json); exact explorer links are in the app's **Settlement log** and receipts.
 
 ## Run it locally
 
@@ -112,12 +126,30 @@ Environment variables for CI:
 | `BUILDER_SECRET` | JSON array secret key of the market authority (GitHub Actions secret) |
 | `RPC_URL` | Optional Solana RPC override (defaults to `https://devnet.rpcpool.com`) |
 
+## Addresses
+
+| What | Devnet address |
+| --- | --- |
+| pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
+| mUSDC mint (6 dp) | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` |
+| Pyth push-oracle program | `pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT` |
+| Pyth SOL/USD feed id | `ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d` |
+| Pyth BTC/USD feed id | `e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43` |
+| Pyth ETH/USD feed id | `ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace` |
+
 ## Settlement policy (MVP)
 
 - The market creator is the pm-AMM resolution authority. AutoResolve runs that authority as an automated keeper.
-- At expiry the keeper reads the **latest** Pyth price and resolves within the next cron tick (≤5 minutes in CI; ≤1 minute when run locally).
-- The market card and settlement log show the exact Pyth price and tx used.
-- Trades use a 1% slippage bound on the pm-AMM quote. The 2% pm-AMM fee on the USDC leg is disclosed in the trade drawer.
+- The keeper settles from the **first Pyth update observed at or after expiry**. A print that predates expiry, or a feed older than 10 minutes at execution, is rejected and retried on the next run (`keeper/decide.cjs`, unit-tested).
+- CI runs every 5 minutes (≤1 minute locally), so the settlement price can be up to one cron tick after expiry. Exact-at-expiry benchmark/EMA settlement is on the roadmap.
+- The receipt and settlement log show the exact Pyth price, confidence, publish time and resolver tx.
+- Trades quote by **simulating the swap against the live pm-AMM account**; the on-chain `minOut` is 1% below the simulated output. If simulation cannot run, the UI falls back to a spot estimate with a wide guard and labels it.
+- The 2% pm-AMM fee on the USDC leg is disclosed in the trade drawer.
+- `npm run verify` re-reads every settlement from chain (market resolved, winning side, tx success, publish time ≥ expiry) and runs in CI; the last run verified 5/5.
+
+### Demo burners
+
+`public/burners.json` contains 20 pre-funded devnet-only burner keypairs (0.05 SOL each) so judges can try the app without a wallet extension or faucet hunt. The keys are intentionally public and hold no real value; the pool is refilled daily from the builder wallet by `.github/workflows/refill.yml`. Never reuse these keys on mainnet.
 
 ### Limitations / roadmap
 
