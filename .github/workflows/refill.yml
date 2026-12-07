@@ -1,0 +1,25 @@
+name: Refill demo burners
+
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Top up demo burners
+        env:
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+        run: node keeper/refill-burners.cjs

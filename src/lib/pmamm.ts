@@ -1,7 +1,9 @@
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
 import { PmAmmClient } from "@pm-amm/sdk";
-import { estimateSwapOutput, i80f48ToNumber, priceFromReserves } from "@pm-amm/sdk/math";
-import { Connection, Keypair, PublicKey } from "@solana/web3.js";
+import { i80f48ToNumber, priceFromReserves } from "@pm-amm/sdk/math";
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
+import { Buffer } from "buffer";
+import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PM_AMM_PROGRAM_ID, USDC_MINT } from "./constants";
 
 export interface MarketState {
@@ -79,4 +81,65 @@ export function formatProbability(price: number): string {
 
 export function formatUsdc(raw: number): string {
   return (raw / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+/**
+ * Exact quote by simulating the swap against the live pm-AMM account.
+ * Returns null when the simulation cannot run (no funds / RPC), so callers can fall back.
+ */
+export async function quoteBuyExact(
+  connection: Connection,
+  client: PmAmmClient,
+  signer: Keypair,
+  market: PublicKey,
+  side: "yes" | "no",
+  amountRaw: number,
+): Promise<Quote | null> {
+  try {
+    const yesMint = client.yesMint(market);
+    const noMint = client.noMint(market);
+    const yesAta = getAssociatedTokenAddressSync(yesMint, signer.publicKey);
+    const noAta = getAssociatedTokenAddressSync(noMint, signer.publicKey);
+    const direction = side === "yes" ? "usdcToYes" : "usdcToNo";
+    const swapIx = await client.ix.swap({
+      signer: signer.publicKey,
+      market,
+      direction: direction as any,
+      amountIn: amountRaw,
+      minOutput: 1,
+    });
+    const tx = new Transaction().add(
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }),
+      createAssociatedTokenAccountIdempotentInstruction(signer.publicKey, yesAta, signer.publicKey, yesMint),
+      createAssociatedTokenAccountIdempotentInstruction(signer.publicKey, noAta, signer.publicKey, noMint),
+      swapIx,
+    );
+    tx.feePayer = signer.publicKey;
+
+    const pre = await connection.getMultipleParsedAccounts([yesAta, noAta]);
+    const preOut = Number((pre.value[side === "yes" ? 0 : 1]?.data as any)?.parsed?.info?.tokenAmount?.amount ?? 0);
+
+    const sim = await connection.simulateTransaction(tx);
+    const value = (sim as any).value;
+    if (value?.err) {
+      console.error("[quoteBuyExact] sim err", value.err, value.logs);
+      return null;
+    }
+    const wantMint = (side === "yes" ? yesMint : noMint).toBase58();
+    const balance = (value?.postTokenBalances || []).find(
+      (b: any) => b.mint === wantMint && b.owner === signer.publicKey.toBase58(),
+    );
+    const postOut = Number(balance?.uiTokenAmount?.amount ?? 0);
+    const outputRaw = Math.max(0, postOut - preOut);
+    if (outputRaw <= 0) return null;
+    return {
+      outputRaw,
+      minOutRaw: Math.floor(outputRaw * 0.99),
+      feeRaw: Math.floor(amountRaw * 0.02),
+      outputUi: outputRaw / 1e6,
+    };
+  } catch (err) {
+    console.error("[quoteBuyExact]", err);
+    return null;
+  }
 }

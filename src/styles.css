@@ -1874,3 +1874,60 @@ code {
     text-align: left;
   }
 }
+
+/* ---------- claim history ---------- */
+.claims {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.claim-row {
+  display: grid;
+  grid-template-columns: 1.6fr 0.8fr 0.5fr 50px;
+  gap: 14px;
+  align-items: center;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 12.5px;
+  color: var(--muted);
+  transition: background 120ms ease;
+}
+
+.claim-row:last-child {
+  border-bottom: 0;
+}
+
+.claim-row:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.claim-market {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.claim-amount {
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.claim-time {
+  color: var(--muted-2);
+}
+
+.claim-link {
+  text-align: right;
+  color: var(--lime);
+}
+
+@media (max-width: 760px) {
+  .claim-row {
+    grid-template-columns: 1fr 0.7fr 40px;
+  }
+  .claim-time {
+    display: none;
+  }
+}

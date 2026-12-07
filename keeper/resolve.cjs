@@ -11,6 +11,7 @@
  */
 const { Connection } = require("@solana/web3.js");
 const { RPC, loadBuilder, getClient, readJson, writeJson, fetchPythPrice, MARKETS_FILE, RESOLUTIONS_FILE } = require("./common.cjs");
+const { decideSide, isFresh } = require("./decide.cjs");
 
 async function main() {
   const builder = loadBuilder();
@@ -30,12 +31,16 @@ async function main() {
       if (account.resolved) continue;
 
       const pyth = await fetchPythPrice(connection, meta.asset);
-      const above = pyth.price >= meta.strike;
-      const yesWins = meta.comparator === ">=" ? above : !above;
-      const side = yesWins ? "yes" : "no";
+      if (!isFresh(pyth.publishTime, meta.endTs, Math.floor(Date.now() / 1000))) {
+        console.log(
+          `skip ${meta.pda}: Pyth update ${pyth.publishTime} is pre-expiry (${meta.endTs}) or stale; retrying next run`,
+        );
+        continue;
+      }
+      const side = decideSide(meta.comparator, meta.strike, pyth.price);
 
       console.log(
-        `resolving ${meta.asset}${meta.comparator}${meta.strike} @ ${meta.endTs} with Pyth $${pyth.price.toFixed(2)} -> ${side.toUpperCase()}`,
+        `resolving ${meta.asset}${meta.comparator}${meta.strike} @ ${meta.endTs} with Pyth $${pyth.price.toFixed(2)} (published ${pyth.publishTime}) -> ${side.toUpperCase()}`,
       );
       const signature = await client.send.resolveMarket(meta.pda, side);
       resolutions.unshift({

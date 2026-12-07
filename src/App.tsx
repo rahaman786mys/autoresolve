@@ -12,7 +12,7 @@ import {
   type ResolutionRecord,
 } from "./lib/constants";
 import { fetchAllPrices, priceFeedPda, type PythPrice } from "./lib/pyth";
-import { formatProbability, formatUsdc, marketState, quoteBuy, readClient, signingClient, type MarketState } from "./lib/pmamm";
+import { formatProbability, formatUsdc, marketState, quoteBuy, quoteBuyExact, readClient, signingClient, type MarketState, type Quote } from "./lib/pmamm";
 import {
   explorerAddress,
   explorerTx,
@@ -26,6 +26,14 @@ import {
 } from "./lib/wallet";
 
 type Toast = { kind: "ok" | "err" | "info"; title: string; body?: string; sig?: string };
+
+interface ClaimRecord {
+  pda: string;
+  question: string;
+  amount: number;
+  signature: string;
+  at: number;
+}
 
 interface MarketView {
   meta: MarketMeta;
@@ -131,6 +139,7 @@ export default function App() {
   const [sol, setSol] = useState(0);
   const [usdc, setUsdc] = useState(0);
   const [resolutions, setResolutions] = useState<ResolutionRecord[]>([]);
+  const [claims, setClaims] = useState<ClaimRecord[]>([]);
   const [selected, setSelected] = useState<{ pda: string; side: "YES" | "NO" } | null>(null);
   const [receipt, setReceipt] = useState<MarketView | null>(null);
   const [amount, setAmount] = useState("5");
@@ -141,6 +150,7 @@ export default function App() {
   const [walletOpen, setWalletOpen] = useState(false);
   const now = useNow();
   const toastTimer = useRef<number | null>(null);
+  const poolTried = useRef(false);
 
   const showToast = useCallback((t: Toast) => {
     setToast(t);
@@ -158,6 +168,20 @@ export default function App() {
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => setResolutions(Array.isArray(data) ? data : []))
       .catch(() => setResolutions([]));
+    fetch(`${import.meta.env.BASE_URL}claims.json?ts=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        let local: ClaimRecord[] = [];
+        try {
+          local = JSON.parse(localStorage.getItem("ar_claims_v1") || "[]");
+        } catch {
+          local = [];
+        }
+        const merged = [...(Array.isArray(data) ? data : []), ...(Array.isArray(local) ? local : [])];
+        const bySig = new Map(merged.map((c) => [c.signature, c]));
+        setClaims(Array.from(bySig.values()).sort((a, b) => b.at - a.at));
+      })
+      .catch(() => setClaims([]));
   }, []);
 
   const refreshChain = useCallback(async () => {
@@ -239,6 +263,42 @@ export default function App() {
     return () => clearInterval(id);
   }, [refreshBalances]);
 
+  // Zero-friction devnet onboarding: if this browser's burner has no gas and the
+  // user has not supplied their own key, take one of the pre-funded demo burners.
+  useEffect(() => {
+    if (poolTried.current) return;
+    if (sol >= 0.005) return;
+    if (localStorage.getItem("ar_user_imported") === "1") return;
+    poolTried.current = true;
+    (async () => {
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}burners.json?ts=${Date.now()}`);
+        if (!res.ok) return;
+        const pool = (await res.json()) as { address: string; secret: number[] }[];
+        for (const entry of Array.isArray(pool) ? pool : []) {
+          try {
+            const kp = Keypair.fromSecretKey(Uint8Array.from(entry.secret));
+            const bal = await connection.getBalance(kp.publicKey);
+            if (bal >= 0.02e9) {
+              saveBurner(kp);
+              setBurner(kp);
+              showToast({
+                kind: "info",
+                title: "Demo gas funded",
+                body: "Loaded a pre-funded devnet burner for this browser.",
+              });
+              return;
+            }
+          } catch {
+            /* try the next burner */
+          }
+        }
+      } catch {
+        /* pool unavailable */
+      }
+    })();
+  }, [sol, connection, showToast]);
+
   useEffect(() => {
     const load = () => fetchAllPrices(connection).then(setPrices).catch(() => {});
     load();
@@ -258,10 +318,31 @@ export default function App() {
     if (!Number.isFinite(n) || n <= 0) return 0;
     return Math.floor(n * 1e6);
   }, [amount]);
-  const quote = useMemo(() => {
-    if (!selectedView?.state || selectedView.state.resolved || amountRaw <= 0) return null;
-    return quoteBuy(selectedView.state, amountRaw, selected!.side === "YES" ? "yes" : "no");
-  }, [selectedView, amountRaw, selected]);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteMode, setQuoteMode] = useState<"exact" | "estimate">("estimate");
+  useEffect(() => {
+    let alive = true;
+    if (!selected || !selectedView?.state || selectedView.state.resolved || amountRaw <= 0) {
+      setQuote(null);
+      return;
+    }
+    const side = selected.side === "YES" ? "yes" : "no";
+    const timer = window.setTimeout(async () => {
+      const exact = await quoteBuyExact(connection, client, burner, new PublicKey(selected.pda), side, amountRaw);
+      if (!alive) return;
+      if (exact) {
+        setQuote(exact);
+        setQuoteMode("exact");
+      } else {
+        setQuote(quoteBuy(selectedView.state!, amountRaw, side));
+        setQuoteMode("estimate");
+      }
+    }, 350);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [selected, amountRaw, selectedView?.state, connection, client, burner]);
 
   const totalLiquidity = useMemo(() => metas.reduce((sum, m) => sum + (m.seed || 0), 0), [metas]);
   const positionValue = useMemo(
@@ -328,6 +409,7 @@ export default function App() {
       if (!Array.isArray(arr) || arr.length !== 64) throw new Error("Expected a 64-byte JSON array");
       const kp = Keypair.fromSecretKey(Uint8Array.from(arr));
       saveBurner(kp);
+      localStorage.setItem("ar_user_imported", "1");
       setBurner(kp);
       setSecretInput("");
       setWalletOpen(false);
@@ -373,9 +455,27 @@ export default function App() {
 
   async function claim(meta: MarketMeta) {
     setBusy(`claim-${meta.pda}`);
+    const view = views[meta.pda];
+    const winner = view?.state?.winningSide === 1 ? view.yesBal : view?.state?.winningSide === 2 ? view.noBal : 0;
     try {
       const sc = signingClient(connection, burner);
       const sig = await sc.send.claimWinnings(new PublicKey(meta.pda));
+      const record: ClaimRecord = {
+        pda: meta.pda,
+        question: `${meta.asset} ${meta.comparator} $${meta.strike.toFixed(2)}`,
+        amount: winner,
+        signature: sig,
+        at: Math.floor(Date.now() / 1000),
+      };
+      setClaims((prev) => {
+        const next = [record, ...prev.filter((c) => c.signature !== sig)].sort((a, b) => b.at - a.at);
+        try {
+          localStorage.setItem("ar_claims_v1", JSON.stringify(next));
+        } catch {
+          /* storage full */
+        }
+        return next;
+      });
       showToast({ kind: "ok", title: "Winnings claimed", body: "1 mUSDC per winning token sent to your wallet.", sig });
       await refreshBalances();
       await refreshChain();
@@ -732,6 +832,30 @@ export default function App() {
                 })}
             </div>
           )}
+
+          <div id="claims" className="claims-block">
+            <div className="section-sub" style={{ margin: "34px 0 12px" }}>
+              <h3>Claim history</h3>
+              <p>Payouts are 1 mUSDC per winning token, sent on-chain.</p>
+            </div>
+            {claims.length === 0 ? (
+              <div className="empty">
+                <strong>No claims yet.</strong>
+                <p>After a market settles in your favor, claim here and the receipt stays in this list.</p>
+              </div>
+            ) : (
+              <div className="claims">
+                {claims.map((c) => (
+                  <a className="claim-row" key={c.signature} href={explorerTx(c.signature)} target="_blank" rel="noreferrer">
+                    <span className="claim-market">{c.question}</span>
+                    <span className="claim-amount">+{c.amount.toFixed(2)} mUSDC</span>
+                    <span className="claim-time">{new Date(c.at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+                    <span className="claim-link">tx ↗</span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
         <section id="hedge" className="section">
@@ -918,6 +1042,7 @@ export default function App() {
           amount={amount}
           setAmount={setAmount}
           quote={quote}
+          quoteMode={quoteMode}
           usdc={usdc}
           busy={busy === "trade"}
           onClose={() => setSelected(null)}
@@ -1083,6 +1208,7 @@ function TradeDrawer({
   amount,
   setAmount,
   quote,
+  quoteMode,
   usdc,
   busy,
   onClose,
@@ -1095,7 +1221,8 @@ function TradeDrawer({
   side: "YES" | "NO";
   amount: string;
   setAmount: (v: string) => void;
-  quote: ReturnType<typeof quoteBuy> | null;
+  quote: Quote | null;
+  quoteMode: "exact" | "estimate";
   usdc: number;
   busy: boolean;
   onClose: () => void;
@@ -1184,8 +1311,8 @@ function TradeDrawer({
             <strong>{quote ? `${(quote.feeRaw / 1e6).toFixed(2)} mUSDC (2%)` : "2%"}</strong>
           </div>
           <div>
-            <span>Devnet guard</span>
-            <strong>rejects fills below half the quote</strong>
+            <span>Quote source</span>
+            <strong>{quoteMode === "exact" ? "simulated on-chain" : "spot estimate (fallback)"}</strong>
           </div>
         </div>
 
@@ -1195,8 +1322,8 @@ function TradeDrawer({
             : `Buy ${side} for ${Number.isFinite(parsed) ? parsed.toFixed(2) : "0.00"} mUSDC`}
         </button>
         <p className="fineprint">
-          Trades fill against the PREDICT pm-AMM on Solana devnet. The quote is a spot estimate; the devnet guard
-          rejects fills below half of it, and production would simulate the exact curve fill.
+          Trades fill against the PREDICT pm-AMM on Solana devnet. The default quote simulates the swap against the
+          live market account; the fallback spot estimate applies a wide guard if the simulation cannot run.
         </p>
       </aside>
     </div>

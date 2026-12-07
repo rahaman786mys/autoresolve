@@ -28,6 +28,10 @@ jobs:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
         run: node keeper/resolve.cjs
+      - name: Verify settlement log against devnet
+        env:
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+        run: npm run verify
       - name: Commit settlement log
         run: |
           if git diff --quiet public/resolutions.json; then

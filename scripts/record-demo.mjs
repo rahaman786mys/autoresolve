@@ -21,7 +21,7 @@ await page.waitForTimeout(1500);
 await page.locator("#markets").scrollIntoViewIfNeeded();
 await page.waitForTimeout(1400);
 
-const market = page.locator(".market-card").filter({ hasText: "SOL >= $61.92" });
+const market = page.locator(".market-card").filter({ has: page.getByRole("button", { name: "Buy YES" }) }).first();
 if ((await market.count()) !== 1) {
   console.log("market cards:", await page.locator(".market-card").allTextContents());
   throw new Error("target market not found");
@@ -32,7 +32,9 @@ await page.locator(".btn-trade").click();
 await page.waitForTimeout(6500);
 
 await page.locator("#portfolio").scrollIntoViewIfNeeded();
-await page.waitForTimeout(2200);
+await page.waitForTimeout(1600);
+await page.locator("#claims").scrollIntoViewIfNeeded();
+await page.waitForTimeout(1800);
 
 const settled = page.locator(".market-card.is-resolved").filter({ hasText: "SOL >= $61.27" });
 await settled.scrollIntoViewIfNeeded();
@@ -40,7 +42,7 @@ await page.waitForTimeout(800);
 await settled.locator(".market-actions .btn").last().click();
 await page.waitForTimeout(1300);
 await page.locator(".receipt-actions .btn").first().click();
-await page.waitForTimeout(2200);
+await page.waitForTimeout(2600);
 await page.locator(".receipt .icon-btn").click();
 await page.waitForTimeout(500);
 

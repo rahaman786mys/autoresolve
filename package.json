@@ -9,7 +9,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "create-markets": "node keeper/create-markets.cjs",
-    "resolve": "node keeper/resolve.cjs"
+    "resolve": "node keeper/resolve.cjs",
+    "test": "node --test scripts/test-keeper.cjs",
+    "verify": "node scripts/verify-resolutions.cjs"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
