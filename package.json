@@ -12,7 +12,8 @@
     "resolve": "node keeper/resolve.cjs",
     "test": "node --test scripts/test-keeper.cjs",
     "verify": "node scripts/verify-resolutions.cjs",
-    "stats": "node keeper/stats.cjs"
+    "stats": "node keeper/stats.cjs",
+    "qa:live": "node scripts/qa-live.mjs"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
