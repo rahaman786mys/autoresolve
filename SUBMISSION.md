@@ -42,6 +42,8 @@ AutoResolve adds the missing piece — automated, oracle-driven resolution — a
 
 Resolution reads the Pyth push-oracle `PriceUpdateV2` account **on Solana**, derived from the feed ID with the same PDA every Solana program uses. No API key, no private price service, no off-chain trust beyond the keeper's transaction. The receipt exposes the Pyth price, confidence interval, publish time and the feed account link so anyone can audit the settlement inputs.
 
+**Trust model:** the market creator is the pm-AMM resolution authority; AutoResolve runs that key as an automated keeper. The keeper, the rule and every transaction are public, so the outcome can be recomputed without trusting a private spreadsheet. Moving the authority to a multisig or an optimistic dispute window is on the roadmap.
+
 ## What was built during the hackathon
 
 - React/Vite consumer app with burner wallet, faucet, trading, portfolio, claims, sparklines, receipts.

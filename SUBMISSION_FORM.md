@@ -28,6 +28,8 @@ The consumer app makes it usable: a burner wallet is created on first load and f
 
 Built entirely during the hackathon: the app, Pyth decoder, market creator, settlement keeper, GitHub Actions deployment/settlement/daily-series automation, and the devnet market series with real trades and auto-settlements.
 
+Trust model: the market creator is the pm-AMM resolution authority; AutoResolve runs that key as an automated keeper. The keeper, rule and transactions are public, so outcomes are recomputable; a multisig/optimistic dispute path is roadmap.
+
 ## Links
 
 - Live app: https://rahaman786mys.github.io/autoresolve/
