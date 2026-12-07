@@ -469,7 +469,9 @@ export default function App() {
     showToast({
       kind: "ok",
       title: "1,000 mUSDC requested",
-      body: res.solSkipped ? "The shared faucet is out of devnet SOL — see the gas banner below." : "Confirming on devnet…",
+      body: res.solSkipped
+        ? "mUSDC requested. Devnet SOL is handled by the demo gas pool."
+        : "Confirming on devnet…",
       sig: res.signature,
     });
     // Poll for the balance to land.
