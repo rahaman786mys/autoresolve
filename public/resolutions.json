@@ -1,5 +1,18 @@
 [
   {
+    "pda": "FR7opBZcVa2hBrXvgWE3TBKUeoHntixbomtQUTiC8Zex",
+    "asset": "ETH",
+    "strike": 1459.68,
+    "comparator": ">=",
+    "endTs": 1796686337,
+    "side": "NO",
+    "price": 1456.2147,
+    "conf": 0.7413,
+    "publishTime": 1796686388,
+    "resolvedAt": 1796686394,
+    "signature": "2CdYNjVUByQDZkvZuDDPhYqAiuFJv5XjV6RzEWDwaWXJBGicLiULAyNJtnWeTVtYpMexSJcJB1LkeMCQqwjMJe64"
+  },
+  {
     "pda": "9c8rKsub5M5THK2HZJ4tzFW6g6TwhwnbFAxymhq1TJeQ",
     "asset": "BTC",
     "strike": 47945.1,
