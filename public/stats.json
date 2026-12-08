@@ -1,19 +1,24 @@
 {
-  "generatedAt": "2026-12-08T00:03:41.972Z",
-  "slot": 530636319,
+  "generatedAt": "2026-12-08T10:54:23.078Z",
+  "slot": 530799001,
   "source": "solana-devnet (pm-AMM swap logs + token deltas)",
-  "markets": 37,
-  "swaps": 6,
-  "externalWallets": 6,
-  "volumeUsdc": 30,
-  "feesUsdc": 0.6,
+  "markets": 45,
+  "swaps": 8,
+  "externalWallets": 7,
+  "volumeUsdc": 40,
+  "feesUsdc": 0.8,
   "feeNote": "2% of the USDC leg, estimated from token deltas",
-  "settlements": 22,
-  "medianSettleLagSecs": 97,
-  "medianPublishLagSecs": 69,
-  "recentMedianSettleLagSecs": 52,
-  "recentMedianPublishLagSecs": 33,
+  "settlements": 33,
+  "medianSettleLagSecs": 91,
+  "medianPublishLagSecs": 53,
+  "recentMedianSettleLagSecs": 3770,
+  "recentMedianPublishLagSecs": 3750,
   "topWallets": [
+    {
+      "wallet": "1vV7nyznYdWLrxrMPZvgs8mnu4wz4qqJRPcJjitGQAM",
+      "swaps": 2,
+      "volumeUsdc": 10
+    },
     {
       "wallet": "HrW1hwaxpkxqmTx8vh5GBR2ttm9cM8bMspsFvdWforhn",
       "swaps": 1,
@@ -30,7 +35,7 @@
       "volumeUsdc": 5
     },
     {
-      "wallet": "1vV7nyznYdWLrxrMPZvgs8mnu4wz4qqJRPcJjitGQAM",
+      "wallet": "961uWJKukDUsA3GcYqVrt7ow3pgPwwe2E299y1PoiLY1",
       "swaps": 1,
       "volumeUsdc": 5
     },
