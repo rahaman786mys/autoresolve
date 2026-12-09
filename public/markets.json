@@ -420,6 +420,56 @@
     "name": "AR:BTC>=46113.81@1796786132"
   },
   {
+    "id": 77986870320344,
+    "pda": "DL8k9rqyuQ4PRZC7Yqz5YCZKVe5JgCzERSyDomcCd6n9",
+    "asset": "SOL",
+    "strike": 61.12,
+    "comparator": ">=",
+    "endTs": 1796848824,
+    "seed": 15,
+    "name": "AR:SOL>=61.12@1796848824"
+  },
+  {
+    "id": 207591103084928,
+    "pda": "4sm2FKVCpkttC6ymApFvtb3eDpP9fN2b3Ya7gLjwrREj",
+    "asset": "BTC",
+    "strike": 49595.86,
+    "comparator": ">=",
+    "endTs": 1796848826,
+    "seed": 15,
+    "name": "AR:BTC>=49595.86@1796848824"
+  },
+  {
+    "id": 195573177242181,
+    "pda": "FydCR95wSf8CSMozh9UE2RbE43MHExQdVdE3wzoU8CqJ",
+    "asset": "ETH",
+    "strike": 1483.22,
+    "comparator": ">=",
+    "endTs": 1796848826,
+    "seed": 15,
+    "name": "AR:ETH>=1483.22@1796848824"
+  },
+  {
+    "id": 59845112822208,
+    "pda": "45A9vWDu3SabCtPRMPcWLo3wbvpZhoeYhtsLvFT7bvaX",
+    "asset": "SOL",
+    "strike": 61.42,
+    "comparator": ">=",
+    "endTs": 1796851528,
+    "seed": 15,
+    "name": "AR:SOL>=61.42@1796851524"
+  },
+  {
+    "id": 89800670001146,
+    "pda": "78D8WHpmqXftJ6i6hEN7zHhnSXjgNTdw1jLVypJoCm1D",
+    "asset": "BTC",
+    "strike": 49437.14,
+    "comparator": "<=",
+    "endTs": 1796851529,
+    "seed": 15,
+    "name": "AR:BTC<=49437.14@1796851524"
+  },
+  {
     "id": 152709858958582,
     "pda": "97ubUBpAdXgtCdnB6WxgfnXjAV7wAJvcZJDFKksKZ3yE",
     "asset": "SOL",
@@ -500,6 +550,26 @@
     "name": "AR:SOL<=58.55@1796868951"
   },
   {
+    "id": 97683086835198,
+    "pda": "6sxu8Y5ndVRzrxoXcvEJGpWY9nfrhzZ5n2gTshNgtqjK",
+    "asset": "ETH",
+    "strike": 1506.69,
+    "comparator": ">=",
+    "endTs": 1796934330,
+    "seed": 20,
+    "name": "AR:ETH>=1506.69@1796934324"
+  },
+  {
+    "id": 33169015768635,
+    "pda": "4oThuggJjZ32QtHwMoz6mADxDnQcXfsv2Tarx6CjU1e7",
+    "asset": "BTC",
+    "strike": 48951.09,
+    "comparator": ">=",
+    "endTs": 1796934330,
+    "seed": 20,
+    "name": "AR:BTC>=48951.09@1796934324"
+  },
+  {
     "id": 257236737562031,
     "pda": "Gewacp2FkfZrpDsLmhNT9UziSonLk1GHm4qgSN3yXinD",
     "asset": "SOL",
@@ -528,5 +598,15 @@
     "endTs": 1797035107,
     "seed": 20,
     "name": "AR:SOL<=56.95@1797035100"
+  },
+  {
+    "id": 133428905401334,
+    "pda": "Cfo9reaY9HN8zrG6HqpmDSC8EwitmZWJXpYpogzYZmWP",
+    "asset": "SOL",
+    "strike": 58.08,
+    "comparator": "<=",
+    "endTs": 1797107131,
+    "seed": 20,
+    "name": "AR:SOL<=58.08@1797107124"
   }
 ]
