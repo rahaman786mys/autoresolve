@@ -1,5 +1,31 @@
 [
   {
+    "pda": "5AxzCSpQBZhHMN51ej3NB7yqSMYXznb3z3Rm1AGatvhG",
+    "asset": "BTC",
+    "strike": 46113.81,
+    "comparator": ">=",
+    "endTs": 1796786132,
+    "side": "YES",
+    "price": 47100.1555,
+    "conf": 34.0005,
+    "publishTime": 1796786153,
+    "resolvedAt": 1796786170,
+    "signature": "4smoMwdzcwzbseXZ41FfJBTPb24KFGqLFvTDPVQj8Ln1JwdkTLZXnuPfc7e8ETi6iKxoXTxnxKjXuUPyPCk1X23Z"
+  },
+  {
+    "pda": "6B82MBsSiT3KCroY52Mn9FADDzgdmKte3JfNcFGo8tkt",
+    "asset": "ETH",
+    "strike": 1451.47,
+    "comparator": ">=",
+    "endTs": 1796786132,
+    "side": "NO",
+    "price": 1416.8906,
+    "conf": 0.9054,
+    "publishTime": 1796786153,
+    "resolvedAt": 1796786169,
+    "signature": "p2bv8W7RmZVdpnkUT7JqCNNBx9QZri8FShjykMYGMCcv3H1wQxupdNeuwXWtAsnGyHatjMHt9pAkk5vUovPAHDg"
+  },
+  {
     "pda": "45Tq3oqUkkd7JY8TxTCYipdrgYoSNsGE9yJzxfRh8yvy",
     "asset": "BTC",
     "strike": 47279.07,
