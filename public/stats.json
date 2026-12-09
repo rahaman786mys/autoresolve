@@ -1,23 +1,23 @@
 {
-  "generatedAt": "2026-12-08T22:12:08.384Z",
-  "slot": 530968788,
+  "generatedAt": "2026-12-09T06:46:33.367Z",
+  "slot": 531097731,
   "source": "solana-devnet (pm-AMM swap logs + token deltas)",
-  "markets": 45,
-  "swaps": 8,
+  "markets": 53,
+  "swaps": 11,
   "externalWallets": 7,
-  "volumeUsdc": 40,
-  "feesUsdc": 0.8,
+  "volumeUsdc": 80,
+  "feesUsdc": 1.6,
   "feeNote": "2% of the USDC leg, estimated from token deltas",
-  "settlements": 33,
-  "medianSettleLagSecs": 91,
-  "medianPublishLagSecs": 53,
-  "recentMedianSettleLagSecs": 3770,
-  "recentMedianPublishLagSecs": 3750,
+  "settlements": 42,
+  "medianSettleLagSecs": 97,
+  "medianPublishLagSecs": 69,
+  "recentMedianSettleLagSecs": 1486,
+  "recentMedianPublishLagSecs": 1467,
   "topWallets": [
     {
       "wallet": "1vV7nyznYdWLrxrMPZvgs8mnu4wz4qqJRPcJjitGQAM",
-      "swaps": 2,
-      "volumeUsdc": 10
+      "swaps": 5,
+      "volumeUsdc": 50
     },
     {
       "wallet": "HrW1hwaxpkxqmTx8vh5GBR2ttm9cM8bMspsFvdWforhn",
