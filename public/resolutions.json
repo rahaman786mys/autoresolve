@@ -1,5 +1,18 @@
 [
   {
+    "pda": "BxWMafbWefdw8fMpy8bQo8y7BgT3sALuNWhZcHHkuJvi",
+    "asset": "SOL",
+    "strike": 57.33,
+    "comparator": "<=",
+    "endTs": 1796864763,
+    "side": "NO",
+    "price": 61.3544,
+    "conf": 0.0116,
+    "publishTime": 1796864803,
+    "resolvedAt": 1796864810,
+    "signature": "4tWj2yWTGnRVmQpBj4ZcPbUEDva19DKjJtzEHURSrLmNZjLfwBwmTTgNfQxvacxSbZEXtegPmYsaBcrGrqzBbGNR"
+  },
+  {
     "pda": "BC42B4ucNZX9gEFLxWPfqwGUQtpXiDbi4ccTK1xVUfKz",
     "asset": "BTC",
     "strike": 46814.24,
