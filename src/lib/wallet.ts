@@ -1,5 +1,9 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
+import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  createTransferInstruction,
+  getAssociatedTokenAddressSync,
+} from "@solana/spl-token";
+import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, Transaction } from "@solana/web3.js";
 import { FAUCET_URL, USDC_MINT } from "./constants";
 
 const STORAGE_KEY = "autoresolve_burner_v1";
@@ -83,6 +87,54 @@ export async function requestFaucet(owner: PublicKey): Promise<FaucetResult> {
     };
   } catch (err: any) {
     return { ok: false, error: err?.message || "faucet unreachable" };
+  }
+}
+
+/** Amount of devnet mUSDC sent when the public faucet deployment is unavailable. */
+const POOL_USDC_AMOUNT = 200;
+
+/**
+ * Fallback mUSDC onboarding from the same public demo pool that funds gas.
+ * The pool keys are already published in `public/burners.json` by design;
+ * this only spends devnet test tokens and never touches mainnet.
+ */
+export async function requestPoolUsdc(connection: Connection, owner: PublicKey): Promise<FaucetResult> {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}burners.json?ts=${Date.now()}`);
+    if (!res.ok) return { ok: false, error: "demo pool unavailable" };
+    const pool = (await res.json()) as { address: string; secret: number[] }[];
+    if (!Array.isArray(pool) || pool.length === 0) return { ok: false, error: "demo pool empty" };
+
+    const ownerAta = getAssociatedTokenAddressSync(USDC_MINT, owner);
+    const start = Math.floor(Math.random() * pool.length);
+    for (let offset = 0; offset < pool.length; offset++) {
+      const entry = pool[(start + offset) % pool.length];
+      try {
+        const funder = Keypair.fromSecretKey(Uint8Array.from(entry.secret));
+        const funderAta = getAssociatedTokenAddressSync(USDC_MINT, funder.publicKey);
+        const bal = await connection.getTokenAccountBalance(funderAta);
+        if ((bal.value.uiAmount ?? 0) < POOL_USDC_AMOUNT) continue;
+        const tx = new Transaction().add(
+          createAssociatedTokenAccountIdempotentInstruction(funder.publicKey, ownerAta, owner, USDC_MINT),
+          createTransferInstruction(funderAta, ownerAta, funder.publicKey, POOL_USDC_AMOUNT * 1_000_000),
+        );
+        tx.feePayer = funder.publicKey;
+        tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash;
+        tx.sign(funder);
+        const sig = await connection.sendRawTransaction(tx.serialize());
+        try {
+          await connection.confirmTransaction(sig, "confirmed");
+        } catch {
+          /* the UI polls the balance; keep the signature for the explorer link */
+        }
+        return { ok: true, signature: sig, amount: POOL_USDC_AMOUNT };
+      } catch {
+        /* try the next funder */
+      }
+    }
+    return { ok: false, error: "demo pool has no mUSDC" };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || "demo pool unreachable" };
   }
 }
 

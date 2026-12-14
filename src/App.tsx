@@ -21,6 +21,7 @@ import {
   getUsdc,
   loadOrCreateBurner,
   requestFaucet,
+  requestPoolUsdc,
   saveBurner,
   shortAddr,
 } from "./lib/wallet";
@@ -460,15 +461,16 @@ export default function App() {
 
   async function fundUsdc() {
     setBusy("faucet");
-    const res = await requestFaucet(burner.publicKey);
+    let res = await requestFaucet(burner.publicKey);
+    if (!res.ok) res = await requestPoolUsdc(connection, burner.publicKey);
     if (!res.ok) {
       setBusy(null);
-      showToast({ kind: "err", title: "Faucet unavailable", body: res.error });
+      showToast({ kind: "err", title: "mUSDC unavailable", body: res.error });
       return;
     }
     showToast({
       kind: "ok",
-      title: "1,000 mUSDC requested",
+      title: `${res.amount ?? 0} mUSDC requested`,
       body: res.solSkipped
         ? "mUSDC requested. Devnet SOL is handled by the demo gas pool."
         : "Confirming on devnet…",

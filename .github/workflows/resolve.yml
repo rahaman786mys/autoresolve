@@ -33,12 +33,14 @@ jobs:
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          RPC_URL: https://api.devnet.solana.com
         run: node keeper/refill-burners.cjs || echo "refill failed; continuing"
 
       - name: Roll the market series if due
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          RPC_URL: https://api.devnet.solana.com
         run: node keeper/ensure-series.cjs || echo "series roll failed; continuing"
 
       - name: Commit new market series
@@ -65,6 +67,7 @@ jobs:
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          RPC_URL: https://api.devnet.solana.com
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "autoresolve-keeper"
@@ -94,6 +97,7 @@ jobs:
         if: always()
         env:
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          RPC_URL: https://api.devnet.solana.com
         run: npm run verify
 
       # Chain the next 3-hour block. Runs even if verification fails so a bad

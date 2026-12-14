@@ -27,6 +27,7 @@ jobs:
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          RPC_URL: https://api.devnet.solana.com
         run: node keeper/create-markets.cjs
       - name: Commit market manifest
         run: |

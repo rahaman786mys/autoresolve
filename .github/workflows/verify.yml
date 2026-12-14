@@ -22,4 +22,5 @@ jobs:
       - name: Verify every settlement against devnet
         env:
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          RPC_URL: https://api.devnet.solana.com
         run: npm run verify

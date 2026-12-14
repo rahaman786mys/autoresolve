@@ -26,8 +26,8 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          # Browser key with Helius "allowed domains: rahaman786mys.github.io".
-          VITE_RPC_URL: https://devnet.helius-rpc.com/?api-key=17162831-0f91-4622-9d03-1d6fe78b969f
+          # Public devnet RPC — the old domain-restricted Helius key hit its quota.
+          VITE_RPC_URL: https://api.devnet.solana.com
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

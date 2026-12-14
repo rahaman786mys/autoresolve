@@ -22,4 +22,5 @@ jobs:
         env:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          RPC_URL: https://api.devnet.solana.com
         run: node keeper/refill-burners.cjs

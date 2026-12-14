@@ -26,6 +26,7 @@ jobs:
       - name: Compute on-chain stats
         env:
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          RPC_URL: https://api.devnet.solana.com
         run: node keeper/stats.cjs
       - name: Commit stats
         run: |
