@@ -209,34 +209,44 @@ export default function App() {
   const refreshChain = useCallback(async () => {
     if (metas.length === 0) return;
     const next: Record<string, MarketView> = {};
-    await Promise.all(
-      metas.map(async (meta) => {
-        let account: any = null;
-        let lastError: any = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
+    const pdas = metas.map((meta) => new PublicKey(meta.pda));
+    // One batched read keeps us under the public devnet RPC rate limit; the old
+    // per-market fan-out hit 429 and silently dropped the newest markets.
+    let batch: (any | null)[] = [];
+    try {
+      batch = await client.program.account.market.fetchMultiple(pdas);
+    } catch {
+      batch = [];
+    }
+    for (let i = 0; i < metas.length; i++) {
+      const meta = metas[i];
+      let account = batch[i] ?? null;
+      let lastError: any = null;
+      if (!account) {
+        for (let attempt = 0; attempt < 2; attempt++) {
           try {
-            account = await client.fetchMarket(new PublicKey(meta.pda));
+            account = await client.fetchMarket(pdas[i]);
             if (account) break;
           } catch (err: any) {
             lastError = err;
-            await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+            await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
           }
         }
-        if (!account) {
-          next[meta.pda] = { meta, state: null, error: lastError?.message || "read failed", yesBal: 0, noBal: 0 };
-          return;
-        }
-        const state = marketState(account);
-        next[meta.pda] = {
-          meta,
-          state,
-          yesMint: client.yesMint(new PublicKey(meta.pda)),
-          noMint: client.noMint(new PublicKey(meta.pda)),
-          yesBal: 0,
-          noBal: 0,
-        };
-      }),
-    );
+      }
+      if (!account) {
+        next[meta.pda] = { meta, state: null, error: lastError?.message || "read failed", yesBal: 0, noBal: 0 };
+        continue;
+      }
+      const state = marketState(account);
+      next[meta.pda] = {
+        meta,
+        state,
+        yesMint: client.yesMint(pdas[i]),
+        noMint: client.noMint(pdas[i]),
+        yesBal: 0,
+        noBal: 0,
+      };
+    }
     setViews((prev) => {
       for (const key of Object.keys(next)) {
         const previous = prev[key];
@@ -272,9 +282,15 @@ export default function App() {
         }
       }
       const usdcAta = getAssociatedTokenAddressSync(USDC_MINT, burner.publicKey);
-      const res = await connection.getMultipleParsedAccounts([...entries.map((e) => e.ata), usdcAta]);
-      const values = res.value;
-      setUsdc((values[values.length - 1]?.data as any)?.parsed?.info?.tokenAmount?.uiAmount ?? 0);
+      const usdcRes = await connection.getMultipleParsedAccounts([usdcAta]);
+      setUsdc((usdcRes.value[0]?.data as any)?.parsed?.info?.tokenAmount?.uiAmount ?? 0);
+      // The RPC caps getMultipleAccounts at 100 keys; chunk the outcome ATAs.
+      const values: any[] = [];
+      for (let i = 0; i < entries.length; i += 100) {
+        const chunk = entries.slice(i, i + 100);
+        const res = await connection.getMultipleParsedAccounts(chunk.map((e) => e.ata));
+        values.push(...res.value);
+      }
       setViews((prev) => {
         const next = { ...prev };
         entries.forEach((entry, i) => {
