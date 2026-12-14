@@ -17,12 +17,23 @@ async function main() {
   const resolutions = JSON.parse(fs.readFileSync(RESOLUTIONS_FILE, "utf8"));
   const connection = new Connection(RPC, "confirmed");
   const client = PmAmmClient.readOnly(connection, PROGRAM_ID, USDC_MINT);
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const pdas = resolutions.map((r) => new PublicKey(r.pda));
+  // Public devnet RPC 429s a fan-out; read every market account in one call.
+  let markets = [];
+  try {
+    markets = await client.program.account.market.fetchMultiple(pdas);
+  } catch (err) {
+    console.warn("batch market read failed:", err.message);
+  }
   let failures = 0;
 
-  for (const r of resolutions) {
+  for (let index = 0; index < resolutions.length; index++) {
+    const r = resolutions[index];
     const label = `${r.asset}${r.comparator || ">="}${r.strike} -> ${r.side}`;
     try {
-      const market = await client.fetchMarket(new PublicKey(r.pda));
+      let market = markets[index] ?? null;
+      if (!market) market = await client.fetchMarket(pdas[index]);
       if (!market || !market.resolved) throw new Error("market not resolved on-chain");
       const onChain = market.winningSide === 1 ? "YES" : market.winningSide === 2 ? "NO" : null;
       if (onChain !== r.side) throw new Error(`winningSide mismatch: chain=${onChain} log=${r.side}`);
@@ -46,10 +57,20 @@ async function main() {
         throw new Error(`rule recompute mismatch: price=${r.price} implies ${recomputed.toUpperCase()} log=${r.side}`);
       }
 
-      const tx = await connection.getTransaction(r.signature, {
-        maxSupportedTransactionVersion: 0,
-        commitment: "confirmed",
-      });
+      // Pace transaction reads and retry 429s so one rate-limited call cannot
+      // turn a valid settlement log into a red build.
+      let tx = null;
+      for (let attempt = 0; attempt < 3 && !tx; attempt++) {
+        try {
+          tx = await connection.getTransaction(r.signature, {
+            maxSupportedTransactionVersion: 0,
+            commitment: "confirmed",
+          });
+        } catch (err) {
+          if (attempt === 2) throw err;
+          await sleep(1500 * (attempt + 1));
+        }
+      }
       if (!tx) throw new Error("resolver transaction not found on this RPC");
       if (tx.meta?.err) throw new Error(`resolver transaction failed: ${JSON.stringify(tx.meta.err)}`);
       if (tx.blockTime != null && tx.blockTime < parsed.endTs) {
@@ -61,6 +82,7 @@ async function main() {
       }
 
       console.log(`PASS ${label} · ${r.signature.slice(0, 12)}…`);
+      await sleep(700);
     } catch (err) {
       failures++;
       console.error(`FAIL ${label} · ${err.message}`);
