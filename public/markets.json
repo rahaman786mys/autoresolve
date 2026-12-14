@@ -688,5 +688,85 @@
     "endTs": 1797137193,
     "seed": 20,
     "name": "AR:SOL<=58.05@1797137187"
+  },
+  {
+    "id": 155447129082566,
+    "pda": "5FrVyXxMYqfgwxJnKgUYakSDguLeqebg2HGhxn7hREdA",
+    "asset": "SOL",
+    "strike": 56.36,
+    "comparator": ">=",
+    "endTs": 1797284397,
+    "seed": 15,
+    "name": "AR:SOL>=56.36@1797284396"
+  },
+  {
+    "id": 258296334500616,
+    "pda": "89F9yAwmmj3Hv9vqdCLdU13TbE8Jk2PonWBPHfmQos1J",
+    "asset": "BTC",
+    "strike": 46312.04,
+    "comparator": ">=",
+    "endTs": 1797284397,
+    "seed": 15,
+    "name": "AR:BTC>=46312.04@1797284396"
+  },
+  {
+    "id": 137235203799952,
+    "pda": "AK3JT1Gs4ftHdxDcKkByzos5J56P9PKtWsZDStUSf6R",
+    "asset": "ETH",
+    "strike": 1420.35,
+    "comparator": ">=",
+    "endTs": 1797284399,
+    "seed": 15,
+    "name": "AR:ETH>=1420.35@1797284396"
+  },
+  {
+    "id": 89863420991459,
+    "pda": "2HHh8mjkkBZu6Heuqv9bdQRHwbxJaBCxFVH3LG2S6Lzz",
+    "asset": "SOL",
+    "strike": 56.63,
+    "comparator": ">=",
+    "endTs": 1797287099,
+    "seed": 15,
+    "name": "AR:SOL>=56.63@1797287096"
+  },
+  {
+    "id": 120344731505954,
+    "pda": "CBDdbduoCLXhE1baGBSw47aVB174v6gR6vrAdoxwtfN5",
+    "asset": "BTC",
+    "strike": 46163.83,
+    "comparator": "<=",
+    "endTs": 1797287100,
+    "seed": 15,
+    "name": "AR:BTC<=46163.83@1797287096"
+  },
+  {
+    "id": 209420585411627,
+    "pda": "21DAohCvqaAQWvWRio61KPvTMBcCPXjsHBEE2d5Zu41m",
+    "asset": "ETH",
+    "strike": 1442.83,
+    "comparator": ">=",
+    "endTs": 1797369901,
+    "seed": 20,
+    "name": "AR:ETH>=1442.83@1797369896"
+  },
+  {
+    "id": 251280504649531,
+    "pda": "3FPDznvKnHR8z1iSjfWksRzVrjvx8fwxVBzAGqoBSASh",
+    "asset": "BTC",
+    "strike": 45709.96,
+    "comparator": ">=",
+    "endTs": 1797369906,
+    "seed": 20,
+    "name": "AR:BTC>=45709.96@1797369896"
+  },
+  {
+    "id": 89880078317749,
+    "pda": "7f9arbLWCuofgNxYeDb1kQNNqcY5nJyqEphNytxCFYig",
+    "asset": "SOL",
+    "strike": 53.56,
+    "comparator": "<=",
+    "endTs": 1797542707,
+    "seed": 20,
+    "name": "AR:SOL<=53.56@1797542696"
   }
 ]
