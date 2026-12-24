@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T09:32:28.214Z",
-  "slot": 536540861,
+  "generatedAt": "2026-12-24T16:51:31.603Z",
+  "slot": 536650763,
   "source": "solana-devnet (pm-AMM swap logs + token deltas)",
   "markets": 85,
   "swaps": 11,
